@@ -3,8 +3,8 @@ import { ambientColor, renderWallpaper } from './core/render'
 import { randomSeed } from './core/seed'
 import { resolveSettings, type SettingKey, type SliderKey } from './core/settings'
 import { DEFAULT_SIZE, SIZES } from './core/sizes'
-import { fromSearch, toggleLock, toSearch, withSeed, withSetting, type WallpaperState } from './core/state'
-import { DEFAULT_RECIPE } from './recipes'
+import { fromSearch, toggleLock, toSearch, withRecipe, withSeed, withSetting, type WallpaperState } from './core/state'
+import { DEFAULT_RECIPE, type RecipeId } from './recipes'
 import { SettingsPanel } from './SettingsPanel'
 
 function initialState(): WallpaperState {
@@ -109,6 +109,7 @@ export default function App() {
   }, [])
 
   const shuffle = useCallback(() => update((s) => withSeed(s, randomSeed())), [update])
+  const setRecipe = useCallback((id: RecipeId) => update((s) => withRecipe(s, id)), [update])
   const setPalette = useCallback((id: string) => update((s) => withSetting(s, 'palette', id)), [update])
   const setSlider = useCallback(
     (key: SliderKey, value: number) => update((s) => withSetting(s, key, value), `slider:${key}`),
@@ -193,6 +194,8 @@ export default function App() {
       </footer>
 
       <SettingsPanel
+        recipe={state.recipe}
+        onRecipe={setRecipe}
         settings={settings}
         locked={state.locked}
         onPalette={setPalette}

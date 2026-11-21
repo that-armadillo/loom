@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { flowLayout } from '../recipes/flow'
 import { softField } from '../recipes/soft'
 import { PALETTES, paletteForSeed } from './palettes'
 import { hashString, mulberry32, rngFor } from './random'
 import { cleanSeed, randomSeed } from './seed'
-import { fromSearch, toggleLock, toSearch, withSeed, withSetting, type WallpaperState } from './state'
+import { fromSearch, toggleLock, toSearch, withRecipe, withSeed, withSetting, type WallpaperState } from './state'
 import { derivedSetting, resolveSettings } from './settings'
 import { addGrain } from './render'
 
@@ -127,5 +128,34 @@ describe('locks', () => {
     expect(locked.locked).toEqual({ scale: shown })
     const moved = withSetting(locked, 'scale', 99)
     expect(toggleLock(moved, 'scale').locked).toEqual({})
+  })
+})
+
+describe('flow recipe', () => {
+  const opts = { density: 0.5, scale: 0.5 }
+
+  it('is deterministic for a seed', () => {
+    expect(flowLayout('one', opts, 0.46, 5)).toEqual(flowLayout('one', opts, 0.46, 5))
+    expect(flowLayout('one', opts, 0.46, 5)).not.toEqual(flowLayout('two', opts, 0.46, 5))
+  })
+
+  it('density adds lines and keeps the earlier ones', () => {
+    const few = flowLayout('one', { density: 0.2, scale: 0.5 }, 0.46, 5)
+    const many = flowLayout('one', { density: 0.9, scale: 0.5 }, 0.46, 5)
+    expect(many.lines.length).toBeGreaterThan(few.lines.length)
+    expect(many.lines[0]).toEqual(few.lines[0])
+  })
+
+  it('picks a ground that is not an accent', () => {
+    const { groundIndex, accents } = flowLayout('one', opts, 0.46, 5)
+    expect(accents).not.toContain(groundIndex)
+  })
+})
+
+describe('recipe switching', () => {
+  it('keeps seed and locks', () => {
+    const s: WallpaperState = { recipe: 'soft', seed: 'one', size: 'phone', locked: { grain: 10 } }
+    expect(withRecipe(s, 'flow')).toEqual({ ...s, recipe: 'flow' })
+    expect(withRecipe(s, 'soft')).toBe(s)
   })
 })

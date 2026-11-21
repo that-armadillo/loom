@@ -12,9 +12,11 @@ Repo: https://github.com/that-armadillo/loom (private). Work on feature branches
 
 - CI (`chore/ci`): `.github/workflows/ci.yml` runs typecheck, lint, tests and build on PRs and pushes to `main`.
 
+- Phase 4 (`feat/flow-field`, stacked on `chore/ci`): second recipe `src/recipes/flow.ts` (noise-driven flow lines, laid out in short-side units so preview = export), a Style switch at the top of the settings panel, `withRecipe` transition. Switching style keeps seed and locks. `flowLayout` is pure and tested (22 tests).
+
 ## Commands
 - `npm run dev`: dev server (preview config uses port 5179)
-- `npm test`: Vitest (18 tests)
+- `npm test`: Vitest (22 tests)
 - `npx tsc -b --noEmit`: typecheck
 - `npm run build`: production build
 
@@ -27,4 +29,4 @@ Repo: https://github.com/that-armadillo/loom (private). Work on feature branches
 - Not deployed to Vercel yet.
 
 ## Next steps
-Phase 4: a second recipe (flow fields). See PLAN.md.
+Phase 4 continues: a third recipe (waves or constellations). Then Phase 5, see PLAN.md.
