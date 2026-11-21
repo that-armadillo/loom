@@ -20,7 +20,8 @@ Repo: https://github.com/that-armadillo/loom (private). Live: https://loom-wallp
 
 - Phase 5 look and feel (PR #7, #8): buttons stay on one row below 480px; kept the quiet dark UI, wallpaper settles in with a 450 ms fade on shuffle/style/size/palette changes (not on slider drags, off with reduced motion), wider wordmark spacing, hover/focus states. A warmer "character" direction was mocked and not chosen.
 
-- Lock-screen preview (branch `lock-screen-preview`, not merged yet): a Preview switch (Plain / Lock screen) in the settings panel draws a live clock, date and the usual lock-screen furniture over the preview, in the export's own pixel space (`src/LockScreenOverlay.tsx`, SVG in a `.frame` wrapper that shrink-wraps the canvas). Phone size only: the switch is hidden for other sizes. The background glow is now one neutral grey for every palette (was a wash of the palette's first colour; it changed with each palette and distracted). Segment selection now switches instantly (the 150 ms cross-fade read as a flicker). It's a per-browser preference (`localStorage`), not in the URL, and never in the download.
+- Lock-screen preview (PR #11, merged as c9a2556): a Preview switch (Plain / Lock screen), shown only for Phone size, draws a live clock, date, camera cutout, quick-action buttons and home bar over the preview (`src/LockScreenOverlay.tsx`, SVG in the export's pixel space inside a `.frame` wrapper that shrink-wraps the canvas). Per-browser preference (`localStorage`), not in the URL, never in the download.
+- Same PR: the background glow is one neutral grey for every palette (the palette-tinted wash was distracting), and segmented controls switch selection instantly (the 150 ms cross-fade read as a flicker).
 
 ## Commands
 - `npm run dev`: dev server (preview config uses port 5179)
@@ -37,6 +38,9 @@ Repo: https://github.com/that-armadillo/loom (private). Live: https://loom-wallp
 - Not checked: the same link on a second device; Download on iOS Safari.
 - Not checked: ultrawide exports (~5M px) on older phones; 390px layout after the look-and-feel PR.
 
+- Not checked: lock-screen preview on a real phone; overlay text is always white, so it may be hard to read on very light wallpapers.
+
 ## Next steps
 - Check a shared link on a second device (canvas output can differ slightly between GPUs/browsers).
+- From a look at similar apps (Nov 2026), users most praise device-fit wallpapers, simple controls and easy saving: Share-sheet save to Photos, favourites (seeds stored locally) and a light/dark pair from one seed are the strongest next picks.
 - Optional, see PLAN.md: iOS Share-sheet save, contact-sheet view, editable seed text, Web Worker rendering, Constellations as a fourth recipe.
