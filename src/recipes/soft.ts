@@ -26,7 +26,18 @@ interface Light {
   color: Oklab
 }
 
-export function softField(seed: string, palette: Palette, fw: number, fh: number): Uint8ClampedArray<ArrayBuffer> {
+export interface SoftOptions {
+  palette: Palette
+  /** 0-1 */
+  density: number
+  /** 0-1 */
+  scale: number
+}
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+
+export function softField(seed: string, opts: SoftOptions, fw: number, fh: number): Uint8ClampedArray<ArrayBuffer> {
+  const { palette, density, scale } = opts
   const unit = Math.min(fw, fh)
   const W = fw / unit
   const H = fh / unit
@@ -38,12 +49,15 @@ export function softField(seed: string, palette: Palette, fw: number, fh: number
   // Two or three accents read as a deliberate scheme; all five turn to mud.
   const accents = order.slice(1, 1 + int(layout, 2, 3))
 
-  const count = int(layout, 3, 4)
+  // Density adds lights; extra lights are appended, so raising density
+  // keeps the existing ones where they were.
+  const count = 2 + Math.round(density * 4)
+  const sizeMul = lerp(0.55, 1.45, scale)
   const falloff = range(layout, 2.4, 4)
   const groundWeight = range(layout, 0.04, 0.18)
   const lights: Light[] = []
   for (let i = 0; i < count; i++) {
-    const r = range(layout, 0.45, 1.05)
+    const r = range(layout, 0.45, 1.05) * sizeMul
     lights.push({
       x: range(layout, -0.15 * W, 1.15 * W),
       y: range(layout, -0.15 * H, 1.15 * H),
@@ -54,7 +68,7 @@ export function softField(seed: string, palette: Palette, fw: number, fh: number
 
   const warpRng = rngFor(seed, 'warp')
   const noise = createNoise2D(warpRng)
-  const freq = range(warpRng, 0.3, 0.75)
+  const freq = range(warpRng, 0.3, 0.75) / sizeMul
   const amount = range(warpRng, 0.2, 0.5)
 
   const out = new Uint8ClampedArray(fw * fh * 4)
@@ -90,11 +104,11 @@ export const soft: Recipe = {
   id: 'soft',
   name: 'Soft gradients',
   version: 1,
-  draw(ctx, { seed, width, height, palette }) {
-    const scale = FIELD_SHORT_SIDE / Math.min(width, height)
-    const fw = Math.max(1, Math.round(width * scale))
-    const fh = Math.max(1, Math.round(height * scale))
-    const field = softField(seed, palette, fw, fh)
+  draw(ctx, { seed, width, height, palette, density, scale }) {
+    const fieldScale = FIELD_SHORT_SIDE / Math.min(width, height)
+    const fw = Math.max(1, Math.round(width * fieldScale))
+    const fh = Math.max(1, Math.round(height * fieldScale))
+    const field = softField(seed, { palette, density, scale }, fw, fh)
 
     const small = document.createElement('canvas')
     small.width = fw

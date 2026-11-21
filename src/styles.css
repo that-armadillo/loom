@@ -149,6 +149,156 @@ kbd {
   font-weight: 500;
 }
 
+/* ---------- Settings panel ---------- */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 20px 20px 28px;
+  border-top: 1px solid var(--line);
+}
+
+.setting {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.setting-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+
+.setting-label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.setting-value {
+  margin-left: auto;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 12px;
+  color: var(--fg);
+}
+
+.lock {
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  opacity: 0.55;
+  transition: background 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+
+.lock:hover {
+  opacity: 1;
+  background: var(--btn);
+}
+
+.lock[aria-pressed='true'] {
+  opacity: 1;
+  color: var(--bg);
+  background: var(--fg);
+}
+
+.lock:focus-visible,
+.swatch:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.swatch {
+  appearance: none;
+  display: flex;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: 0 0 0 1px var(--line);
+  transition: transform 0.1s ease, box-shadow 0.15s ease;
+}
+
+.swatch span {
+  flex: 1;
+}
+
+.swatch:hover {
+  transform: translateY(-1px);
+}
+
+.swatch[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--fg);
+}
+
+input[type='range'] {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--fg);
+  cursor: pointer;
+}
+
+.panel-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* Phone: panel sits under the preview; leave its first row peeking above the fold. */
+@media (max-width: 899px) {
+  .wallpaper {
+    max-height: calc(100dvh - var(--controls-h) - var(--brand-h) - 56px);
+  }
+}
+
+/* Desktop: preview on the left, settings in a fixed column on the right. */
+@media (min-width: 900px) {
+  .app {
+    height: 100dvh;
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    grid-template-rows: var(--brand-h) 1fr var(--controls-h);
+  }
+
+  .brand,
+  .stage,
+  .controls {
+    grid-column: 1;
+  }
+
+  .panel {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    overflow-y: auto;
+    border-top: 0;
+    border-left: 1px solid var(--line);
+    background: rgb(0 0 0 / 0.18);
+    padding-top: calc(var(--brand-h) + 4px);
+  }
+}
+
 /* Touch devices have no Space key. */
 @media (hover: none) {
   kbd {

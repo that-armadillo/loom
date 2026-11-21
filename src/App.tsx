@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { ambientColor, renderWallpaper } from './core/render'
 import { randomSeed } from './core/seed'
-import { DEFAULT_SIZE } from './core/sizes'
-import { fromSearch, toSearch, type WallpaperState } from './core/state'
+import { resolveSettings, type SettingKey, type SliderKey } from './core/settings'
+import { DEFAULT_SIZE, SIZES } from './core/sizes'
+import { fromSearch, toggleLock, toSearch, withSeed, withSetting, type WallpaperState } from './core/state'
 import { DEFAULT_RECIPE } from './recipes'
+import { SettingsPanel } from './SettingsPanel'
 
 function initialState(): WallpaperState {
   return (
@@ -11,6 +13,7 @@ function initialState(): WallpaperState {
       recipe: DEFAULT_RECIPE,
       seed: randomSeed(),
       size: DEFAULT_SIZE,
+      locked: {},
     }
   )
 }
@@ -40,24 +43,41 @@ export default function App() {
   const [copyStatus, setCopyStatus] = useState<CopyStatus>('idle')
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
-  // Draw whenever the state changes.
+  const settings = useMemo(() => resolveSettings(state.seed, state.locked), [state.seed, state.locked])
+
+  // Draw at most once per frame, always with the latest state, so dragging
+  // a slider doesn't queue up a backlog of full-size renders.
   useEffect(() => {
-    if (canvasRef.current) renderWallpaper(canvasRef.current, state)
+    const id = requestAnimationFrame(() => {
+      if (canvasRef.current) renderWallpaper(canvasRef.current, state)
+    })
+    return () => cancelAnimationFrame(id)
   }, [state])
 
-  // Keep the URL in sync. The first load replaces (so a bare visit gets a
-  // shareable URL); later changes push, so browser Back = previous wallpaper.
-  const isFirstSync = useRef(true)
+  // History: each change pushes an entry (browser Back = undo), except
+  // repeated changes to the same control within a moment, which replace it.
+  // One slider drag is one Back step, not hundreds. The first load replaces,
+  // so a bare visit gets a shareable URL without an extra entry.
+  const historyMode = useRef<'push' | 'replace'>('replace')
+  const lastGesture = useRef<{ key: string; at: number } | null>(null)
+
+  const update = useCallback((change: (s: WallpaperState) => WallpaperState, gestureKey?: string) => {
+    const now = performance.now()
+    const last = lastGesture.current
+    const sameGesture = gestureKey !== undefined && last?.key === gestureKey && now - last.at < 1000
+    historyMode.current = sameGesture ? 'replace' : 'push'
+    lastGesture.current = gestureKey ? { key: gestureKey, at: now } : null
+    setState(change)
+    setCopyStatus('idle')
+  }, [])
+
   useEffect(() => {
     const search = toSearch(state)
     if (search === window.location.search) return
     const url = `${window.location.pathname}${search}`
-    if (isFirstSync.current) window.history.replaceState(null, '', url)
+    if (historyMode.current === 'replace') window.history.replaceState(null, '', url)
     else window.history.pushState(null, '', url)
   }, [state])
-  useEffect(() => {
-    isFirstSync.current = false
-  }, [])
 
   useEffect(() => {
     const onPop = () => {
@@ -68,17 +88,19 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPop)
   }, [])
 
-  const shuffle = useCallback(() => {
-    setState((s) => ({ ...s, seed: randomSeed() }))
-    setCopyStatus('idle')
-  }, [])
+  const shuffle = useCallback(() => update((s) => withSeed(s, randomSeed())), [update])
+  const setPalette = useCallback((id: string) => update((s) => withSetting(s, 'palette', id)), [update])
+  const setSlider = useCallback(
+    (key: SliderKey, value: number) => update((s) => withSetting(s, key, value), `slider:${key}`),
+    [update],
+  )
+  const flipLock = useCallback((key: SettingKey) => update((s) => toggleLock(s, key)), [update])
 
   // Space shuffles, unless focus is on a control (Space already clicks those).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code !== 'Space' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
-      const target = e.target as HTMLElement | null
-      if (target?.closest('button, input, textarea, select, a')) return
+      if (e.target instanceof Element && e.target.closest('button, input, textarea, select, a')) return
       e.preventDefault()
       shuffle()
     }
@@ -119,7 +141,12 @@ export default function App() {
       <header className="brand">Loom</header>
 
       <main className="stage">
-        <canvas ref={canvasRef} className="wallpaper" aria-label={`Wallpaper for seed ${state.seed}`} role="img" />
+        <canvas
+          ref={canvasRef}
+          width={SIZES[state.size].width}
+          height={SIZES[state.size].height}
+          className="wallpaper"
+          aria-label={`Wallpaper for seed ${state.seed}`} role="img" />
       </main>
 
       <footer className="controls">
@@ -138,6 +165,14 @@ export default function App() {
           </button>
         </div>
       </footer>
+
+      <SettingsPanel
+        settings={settings}
+        locked={state.locked}
+        onPalette={setPalette}
+        onSlider={setSlider}
+        onToggleLock={flipLock}
+      />
     </div>
   )
 }

@@ -3,7 +3,8 @@ import { softField } from '../recipes/soft'
 import { PALETTES, paletteForSeed } from './palettes'
 import { hashString, mulberry32, rngFor } from './random'
 import { cleanSeed, randomSeed } from './seed'
-import { fromSearch, toSearch } from './state'
+import { fromSearch, toggleLock, toSearch, withSeed, withSetting, type WallpaperState } from './state'
+import { derivedSetting, resolveSettings } from './settings'
 import { addGrain } from './render'
 
 const take = (rng: () => number, n: number) => Array.from({ length: n }, rng)
@@ -40,32 +41,44 @@ describe('seed', () => {
 
 describe('url state', () => {
   it('round-trips', () => {
-    const state = { recipe: 'soft', seed: 'quiet harbor & co', size: 'phone' } as const
-    expect(fromSearch(toSearch(state))).toEqual(state)
+    const plain: WallpaperState = { recipe: 'soft', seed: 'quiet harbor & co', size: 'phone', locked: {} }
+    expect(fromSearch(toSearch(plain))).toEqual(plain)
+    const locked: WallpaperState = { ...plain, locked: { palette: 'moss', density: 0, scale: 100, grain: 42 } }
+    expect(fromSearch(toSearch(locked))).toEqual(locked)
   })
 
   it('needs a seed and falls back on unknown values', () => {
     expect(fromSearch('?r=soft')).toBeNull()
-    expect(fromSearch('?s=abc&r=nope&d=fridge')).toEqual({ seed: 'abc', recipe: 'soft', size: 'phone' })
+    expect(fromSearch('?s=abc&r=nope&d=fridge')).toEqual({ seed: 'abc', recipe: 'soft', size: 'phone', locked: {} })
+  })
+
+  it('ignores bad locked values and clamps sliders', () => {
+    expect(fromSearch('?s=abc&p=nope&n=abc&z=&g=250')?.locked).toEqual({ grain: 100 })
+    expect(fromSearch('?s=abc&n=-5&z=33.6')?.locked).toEqual({ density: 0, scale: 34 })
   })
 })
 
 describe('soft gradients', () => {
-  const palette = PALETTES[0]
+  const opts = { palette: PALETTES[0], density: 0.5, scale: 0.5 }
 
   it('renders the same field for the same seed', () => {
-    expect(softField('a', palette, 40, 80)).toEqual(softField('a', palette, 40, 80))
+    expect(softField('a', opts, 40, 80)).toEqual(softField('a', opts, 40, 80))
   })
 
   it('renders a different field for a different seed', () => {
-    expect(softField('a', palette, 40, 80)).not.toEqual(softField('b', palette, 40, 80))
+    expect(softField('a', opts, 40, 80)).not.toEqual(softField('b', opts, 40, 80))
   })
 
   it('produces opaque, valid pixels for every palette', () => {
     for (const p of PALETTES) {
-      const data = softField('check', p, 24, 48)
+      const data = softField('check', { ...opts, palette: p }, 24, 48)
       for (let i = 3; i < data.length; i += 4) expect(data[i]).toBe(255)
     }
+  })
+
+  it('responds to density and scale', () => {
+    expect(softField('a', { ...opts, density: 0 }, 40, 80)).not.toEqual(softField('a', { ...opts, density: 1 }, 40, 80))
+    expect(softField('a', { ...opts, scale: 0 }, 40, 80)).not.toEqual(softField('a', { ...opts, scale: 1 }, 40, 80))
   })
 
   it('picks palettes from the seed', () => {
@@ -84,5 +97,35 @@ describe('grain', () => {
     expect(a).toEqual(b)
     expect(a[3]).toBe(128)
     expect(a[0]).toBe(a[1])
+  })
+})
+
+describe('locks', () => {
+  const base: WallpaperState = { recipe: 'soft', seed: 'one', size: 'phone', locked: {} }
+
+  it('derives every setting from the seed when nothing is locked', () => {
+    const s = resolveSettings('one', {})
+    expect(s).toEqual(resolveSettings('one', {}))
+    for (const v of [s.density, s.scale, s.grain]) expect(Number.isInteger(v) && v >= 0 && v <= 100).toBe(true)
+  })
+
+  it('setting a value locks it and Shuffle keeps it', () => {
+    const tuned = withSetting(withSetting(base, 'palette', 'ember'), 'grain', 5)
+    const shuffled = withSeed(tuned, 'two')
+    expect(resolveSettings(shuffled.seed, shuffled.locked)).toMatchObject({ palette: 'ember', grain: 5 })
+    expect(resolveSettings(shuffled.seed, shuffled.locked).density).toBe(derivedSetting('two', 'density'))
+  })
+
+  it('re-selecting the same value is a no-op', () => {
+    const tuned = withSetting(base, 'palette', 'ember')
+    expect(withSetting(tuned, 'palette', 'ember')).toBe(tuned)
+  })
+
+  it('lock pins the shown value; unlock returns it to the seed', () => {
+    const shown = resolveSettings('one', {}).scale
+    const locked = toggleLock(base, 'scale')
+    expect(locked.locked).toEqual({ scale: shown })
+    const moved = withSetting(locked, 'scale', 99)
+    expect(toggleLock(moved, 'scale').locked).toEqual({})
   })
 })

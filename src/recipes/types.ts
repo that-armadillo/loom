@@ -5,6 +5,10 @@ export interface RecipeInput {
   width: number
   height: number
   palette: Palette
+  /** 0-1. How many shapes / how busy. Each recipe decides what that means. */
+  density: number
+  /** 0-1. How large the shapes are. */
+  scale: number
 }
 
 /**
