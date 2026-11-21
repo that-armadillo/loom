@@ -10,6 +10,8 @@ Repo: https://github.com/that-armadillo/loom (private). Work on feature branches
   - `src/SettingsPanel.tsx`, panel styles in `src/styles.css` (right column ≥900px, below the preview on phones)
   - Rendering is coalesced to one per frame; a slider drag is one history entry.
 
+- CI (`chore/ci`): `.github/workflows/ci.yml` runs typecheck, lint, tests and build on PRs and pushes to `main`.
+
 ## Commands
 - `npm run dev`: dev server (preview config uses port 5179)
 - `npm test`: Vitest (18 tests)
@@ -23,7 +25,6 @@ Repo: https://github.com/that-armadillo/loom (private). Work on feature branches
 - Density/scale now drive the recipe, so images for a given seed differ from the Phase 1 commit. Nothing was shared yet, so `version` stays 1.
 - Not checked: the same link on a second device; Download on iOS Safari.
 - Not deployed to Vercel yet.
-- No CI: PRs report no checks. A GitHub Action running typecheck + tests would make `/ship`'s check step meaningful.
 
 ## Next steps
 Phase 4: a second recipe (flow fields). See PLAN.md.
