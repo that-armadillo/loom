@@ -303,6 +303,23 @@ input[type='range'] {
   color: var(--muted);
 }
 
+/* Narrow phones: keep all four buttons on one row (Space isn't a thing on touch). */
+@media (max-width: 480px) {
+  .buttons {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .btn {
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .btn kbd {
+    display: none;
+  }
+}
+
 /* Phone: panel sits under the preview; leave its first row peeking above the fold. */
 @media (max-width: 899px) {
   .wallpaper {
