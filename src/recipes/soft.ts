@@ -15,6 +15,8 @@ import type { Recipe } from './types'
  * field.
  */
 const FIELD_SHORT_SIDE = 240
+/** Draft fields use a coarser grid: 4x fewer points. */
+const DRAFT_FIELD_SHORT_SIDE = 120
 /** Blending pulls colours toward grey; push chroma back out a little. */
 const CHROMA_LIFT = 1.12
 
@@ -104,8 +106,8 @@ export const soft: Recipe = {
   id: 'soft',
   name: 'Soft gradients',
   version: 1,
-  draw(ctx, { seed, width, height, palette, density, scale }) {
-    const fieldScale = FIELD_SHORT_SIDE / Math.min(width, height)
+  draw(ctx, { seed, width, height, palette, density, scale, draft }) {
+    const fieldScale = (draft ? DRAFT_FIELD_SHORT_SIDE : FIELD_SHORT_SIDE) / Math.min(width, height)
     const fw = Math.max(1, Math.round(width * fieldScale))
     const fh = Math.max(1, Math.round(height * fieldScale))
     const field = softField(seed, { palette, density, scale }, fw, fh)
