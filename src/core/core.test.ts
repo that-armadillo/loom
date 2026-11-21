@@ -4,8 +4,8 @@ import { wavesLayout } from '../recipes/waves'
 import { softField } from '../recipes/soft'
 import { PALETTES, paletteForSeed } from './palettes'
 import { hashString, mulberry32, rngFor } from './random'
-import { cleanSeed, randomSeed } from './seed'
-import { fromSearch, toggleLock, toSearch, withRecipe, withSeed, withSetting, type WallpaperState } from './state'
+import { cleanSeed, randomSeed, todaySeed } from './seed'
+import { fromSearch, toggleLock, toSearch, withRecipe, withSeed, withSetting, withSize, type WallpaperState } from './state'
 import { derivedSetting, resolveSettings } from './settings'
 import { addGrain } from './render'
 
@@ -175,5 +175,23 @@ describe('waves recipe', () => {
     const many = wavesLayout('one', { density: 1, scale: 0.5 }, 0.46, colors)
     expect(many.layers.length).toBeGreaterThan(few.layers.length)
     for (const l of many.layers) expect(l.edge.every(Number.isFinite)).toBe(true)
+  })
+})
+
+describe('size presets and today', () => {
+  it('formats today as a local ISO date', () => {
+    expect(todaySeed(new Date(2026, 10, 21))).toBe('2026-11-21')
+    expect(todaySeed(new Date(2026, 0, 5))).toBe('2026-01-05')
+  })
+
+  it('round-trips every size and keeps seed and locks when switching', () => {
+    const base: WallpaperState = { recipe: 'flow', seed: 'one', size: 'phone', locked: { grain: 10 } }
+    for (const size of ['phone', 'desktop', 'ultrawide', 'square'] as const) {
+      const next = withSize(base, size)
+      expect(next.seed).toBe('one')
+      expect(next.locked).toEqual({ grain: 10 })
+      expect(fromSearch(toSearch(next))).toEqual(next)
+    }
+    expect(withSize(base, 'phone')).toBe(base)
   })
 })

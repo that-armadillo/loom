@@ -82,6 +82,11 @@ export function withRecipe(state: WallpaperState, recipe: RecipeId): WallpaperSt
   return state.recipe === recipe ? state : { ...state, recipe }
 }
 
+/** Switching size keeps seed and locks: same wallpaper, new shape. */
+export function withSize(state: WallpaperState, size: SizeId): WallpaperState {
+  return state.size === size ? state : { ...state, size }
+}
+
 /** Setting a value locks it. Returns the same object if nothing changed. */
 export function withSetting<K extends SettingKey>(state: WallpaperState, key: K, value: Settings[K]): WallpaperState {
   if (state.locked[key] === value) return state
