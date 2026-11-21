@@ -118,7 +118,7 @@ function drawFlow(ctx: CanvasRenderingContext2D, seed: string, width: number, he
 
 export const flow: Recipe = {
   id: 'flow',
-  name: 'Flow field',
+  name: 'Flow',
   version: 1,
   draw(ctx, { seed, width, height, palette, density, scale }) {
     drawFlow(ctx, seed, width, height, palette, { density, scale })

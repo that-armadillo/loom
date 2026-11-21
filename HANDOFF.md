@@ -12,11 +12,13 @@ Repo: https://github.com/that-armadillo/loom (private). Work on feature branches
 
 - CI (`chore/ci`): `.github/workflows/ci.yml` runs typecheck, lint, tests and build on PRs and pushes to `main`.
 
-- Phase 4 (`feat/flow-field`, stacked on `chore/ci`): second recipe `src/recipes/flow.ts` (noise-driven flow lines, laid out in short-side units so preview = export), a Style switch at the top of the settings panel, `withRecipe` transition. Switching style keeps seed and locks. `flowLayout` is pure and tested (22 tests).
+- Phase 4 (`feat/flow-field`, stacked on `chore/ci`): second recipe `src/recipes/flow.ts` (noise-driven flow lines, laid out in short-side units so preview = export), a Style switch at the top of the settings panel, `withRecipe` transition. Switching style keeps seed and locks. `flowLayout` is pure and tested (24 tests).
+
+- Third recipe (`feat/waves-recipe`, stacked on `feat/flow-field`): `src/recipes/waves.ts`, layered ridges stepping through the palette in Oklab (density = layers, scale = wavelength). Recipe names shortened to Soft / Flow / Waves to fit the Style switch. 24 tests.
 
 ## Commands
 - `npm run dev`: dev server (preview config uses port 5179)
-- `npm test`: Vitest (22 tests)
+- `npm test`: Vitest (24 tests)
 - `npx tsc -b --noEmit`: typecheck
 - `npm run build`: production build
 
@@ -29,4 +31,4 @@ Repo: https://github.com/that-armadillo/loom (private). Work on feature branches
 - Not deployed to Vercel yet.
 
 ## Next steps
-Phase 4 continues: a third recipe (waves or constellations). Then Phase 5, see PLAN.md.
+Phase 5 (device presets, today's seed, polish), see PLAN.md. Constellations remain an optional fourth recipe.

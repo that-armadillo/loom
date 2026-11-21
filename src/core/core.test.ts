@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { flowLayout } from '../recipes/flow'
+import { wavesLayout } from '../recipes/waves'
 import { softField } from '../recipes/soft'
 import { PALETTES, paletteForSeed } from './palettes'
 import { hashString, mulberry32, rngFor } from './random'
@@ -157,5 +158,22 @@ describe('recipe switching', () => {
     const s: WallpaperState = { recipe: 'soft', seed: 'one', size: 'phone', locked: { grain: 10 } }
     expect(withRecipe(s, 'flow')).toEqual({ ...s, recipe: 'flow' })
     expect(withRecipe(s, 'soft')).toBe(s)
+  })
+})
+
+describe('waves recipe', () => {
+  const colors = PALETTES[0].colors
+  const opts = { density: 0.5, scale: 0.5 }
+
+  it('is deterministic for a seed', () => {
+    expect(wavesLayout('one', opts, 0.46, colors)).toEqual(wavesLayout('one', opts, 0.46, colors))
+    expect(wavesLayout('one', opts, 0.46, colors)).not.toEqual(wavesLayout('two', opts, 0.46, colors))
+  })
+
+  it('density adds layers; every layer has a finite edge', () => {
+    const few = wavesLayout('one', { density: 0, scale: 0.5 }, 0.46, colors)
+    const many = wavesLayout('one', { density: 1, scale: 0.5 }, 0.46, colors)
+    expect(many.layers.length).toBeGreaterThan(few.layers.length)
+    for (const l of many.layers) expect(l.edge.every(Number.isFinite)).toBe(true)
   })
 })
