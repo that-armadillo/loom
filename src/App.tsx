@@ -18,6 +18,9 @@ function initialState(): WallpaperState {
   )
 }
 
+/** How long a slider must be still before the full-quality render. */
+const SETTLE_MS = 150
+
 type CopyStatus = 'idle' | 'copied' | 'failed'
 
 /** Fallback for browsers or contexts where the async Clipboard API is blocked. */
@@ -45,13 +48,29 @@ export default function App() {
 
   const settings = useMemo(() => resolveSettings(state.seed, state.locked), [state.seed, state.locked])
 
-  // Draw at most once per frame, always with the latest state, so dragging
-  // a slider doesn't queue up a backlog of full-size renders.
+  // Draw at most once per frame, always with the latest state. While a
+  // slider is moving, draw a fast draft; the full render follows once it
+  // has been still for a moment.
+  const drafting = useRef(false)
+  const draftPending = useRef(false)
+
   useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      if (canvasRef.current) renderWallpaper(canvasRef.current, state)
+    const draft = drafting.current
+    drafting.current = false
+    const frame = requestAnimationFrame(() => {
+      if (!canvasRef.current) return
+      renderWallpaper(canvasRef.current, state, draft)
+      draftPending.current = draft
     })
-    return () => cancelAnimationFrame(id)
+    if (!draft) return () => cancelAnimationFrame(frame)
+    const settle = setTimeout(() => {
+      if (canvasRef.current) renderWallpaper(canvasRef.current, state)
+      draftPending.current = false
+    }, SETTLE_MS)
+    return () => {
+      cancelAnimationFrame(frame)
+      clearTimeout(settle)
+    }
   }, [state])
 
   // History: each change pushes an entry (browser Back = undo), except
@@ -67,6 +86,7 @@ export default function App() {
     const sameGesture = gestureKey !== undefined && last?.key === gestureKey && now - last.at < 1000
     historyMode.current = sameGesture ? 'replace' : 'push'
     lastGesture.current = gestureKey ? { key: gestureKey, at: now } : null
+    drafting.current = gestureKey?.startsWith('slider:') === true
     setState(change)
     setCopyStatus('idle')
   }, [])
@@ -109,7 +129,13 @@ export default function App() {
   }, [shuffle])
 
   const download = useCallback(() => {
-    canvasRef.current?.toBlob((blob) => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    if (draftPending.current) {
+      renderWallpaper(canvas, state)
+      draftPending.current = false
+    }
+    canvas.toBlob((blob) => {
       if (!blob) return
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
@@ -118,7 +144,7 @@ export default function App() {
       a.click()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
     }, 'image/png')
-  }, [state.seed])
+  }, [state])
 
   const copyLink = useCallback(async () => {
     const url = window.location.href

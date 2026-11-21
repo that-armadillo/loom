@@ -9,6 +9,11 @@ export interface RecipeInput {
   density: number
   /** 0-1. How large the shapes are. */
   scale: number
+  /**
+   * Live preview while a slider moves: trade detail for speed. Optional to
+   * honour; the full render that follows must not depend on it.
+   */
+  draft?: boolean
 }
 
 /**

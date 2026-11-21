@@ -16,8 +16,10 @@ Repo: https://github.com/that-armadillo/loom (private). Work on feature branches
 - `npx tsc -b --noEmit`: typecheck
 - `npm run build`: production build
 
+- `feat/smooth-drag`: while a slider moves, a draft render (1/3 size, 120px colour field) takes ~18 ms instead of ~100 ms; the full render follows 150 ms after the slider stops, and Download always exports full quality.
+
 ## Open items
-- A full-size render takes ~100 ms, so slider drags update at ~8–10 fps. Fine, but a quick low-res preview while dragging (or a Web Worker) would make it feel smooth.
+- Shuffle and palette clicks still do a ~100 ms full render on the main thread. A Web Worker (OffscreenCanvas) would help once Phase 4 recipes get heavier.
 - Density/scale now drive the recipe, so images for a given seed differ from the Phase 1 commit. Nothing was shared yet, so `version` stays 1.
 - Not checked: the same link on a second device; Download on iOS Safari.
 - Not deployed to Vercel yet.
