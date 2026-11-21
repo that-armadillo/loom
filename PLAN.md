@@ -9,7 +9,7 @@ A browser tool that weaves wallpapers from code. No AI calls, no backend, no acc
 | Decision | Why |
 |---|---|
 | **Facet streams:** `rngFor(seed, 'palette' \| 'layout' \| 'warp' \| 'grain')` | Each part of a wallpaper draws from its own random stream. Changing one part never shifts the others, which makes per-setting locks almost free in Phase 3. |
-| **Settings come from the seed unless set** | Phase 3 adds optional explicit fields (palette, density...). A missing field is derived from the seed. A *lock* just means "keep this field when the seed is shuffled". |
+| **Settings come from the seed unless locked** | `state.locked` holds only fixed settings; everything else is derived from the seed. Shuffle = new seed, same `locked`. |
 | **Readable seeds** (`amber-harbor-417`) | Easy to say out loud, fine in a filename, and any typed text (a name, a date) is a valid seed. Today's seed can simply be `2026-11-21`. |
 | **`v=1` in every URL**, `version` on every recipe | Tweaking a recipe silently breaks old links. A version makes that visible. Pinned-value tests catch accidental generator changes. |
 | **Preview = export** | The preview canvas is rendered at full export size and scaled with CSS, so what you see is exactly what you download. |
@@ -26,9 +26,10 @@ Canvas, seed, soft-gradient recipe, Shuffle (button + Space), PNG at phone size 
 **2. Shareable — ✅ built (it fell out of the architecture)**
 State in the URL, Copy link, Back/Forward. *Still to check:* open a link on a second device and compare (canvas output can differ slightly between GPUs/browsers; see Risks).
 
-**3. Control**
-Palette picker (the curated list exists), sliders for grain / softness / colour count, a lock per setting.
-Suggestion: show the seed as editable text, so typing "jonas" gives *your* wallpaper.
+**3. Control — ✅ built**
+Palette picker (12 curated), Density / Scale / Grain sliders (0–100), a lock per setting.
+Rules: every setting follows the seed unless locked. Picking a palette or moving a slider locks it. Lock pins the value you see; unlock hands it back to the seed. Only locked settings go in the URL (`p`, `n`, `z`, `g`). A slider drag is a single Back step.
+Next idea: show the seed as editable text, so typing "jonas" gives *your* wallpaper.
 
 **4. More recipes**
 Flow fields next, then waves or constellations. Recipes take the same `palette` + facet streams.

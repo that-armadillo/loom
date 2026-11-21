@@ -1,21 +1,24 @@
 # Handoff
 
-## Shipped (branch `feat/first-wallpaper`, not committed yet)
-- Vite + React 19 + TS app, Vitest, oxlint.
-- Core: seeded PRNG + facet streams (`src/core/random.ts`), simplex noise, Oklab colour, readable seeds, 12 curated palettes, URL state (`?v=1&r=soft&s=<seed>&d=phone`).
-- Recipe: Soft gradients (`src/recipes/soft.ts`), with shared grain in `src/core/render.ts`.
-- UI: full-size preview, Shuffle (button + Space), Download PNG (1179×2556), Copy link (with fallback), browser Back = previous wallpaper.
+## Shipped
+- `feat/first-wallpaper` (committed, ee55da4): engine, soft gradients recipe, Shuffle, PNG download, URL state, Copy link.
+- `feat/phase-3-control` (not committed yet): settings panel with palette picker, Density / Scale / Grain sliders and a lock per setting.
+  - `src/core/settings.ts`: settings derived from seed unless locked
+  - `src/core/state.ts`: `locked` in URL (`p`, `n`, `z`, `g`) + pure transitions `withSeed`, `withSetting`, `toggleLock`
+  - `src/SettingsPanel.tsx`, panel styles in `src/styles.css` (right column ≥900px, below the preview on phones)
+  - Rendering is coalesced to one per frame; a slider drag is one history entry.
 
 ## Commands
 - `npm run dev`: dev server (preview config uses port 5179)
-- `npm test`: Vitest (12 tests)
+- `npm test`: Vitest (18 tests)
 - `npx tsc -b --noEmit`: typecheck
 - `npm run build`: production build
 
 ## Open items
-- Not checked: the same link on a second real device/browser.
-- Not checked: Download on iOS Safari (blob download). Consider the Share-sheet route.
+- A full-size render takes ~100 ms, so slider drags update at ~8–10 fps. Fine, but a quick low-res preview while dragging (or a Web Worker) would make it feel smooth.
+- Density/scale now drive the recipe, so images for a given seed differ from the Phase 1 commit. Nothing was shared yet, so `version` stays 1.
+- Not checked: the same link on a second device; Download on iOS Safari.
 - Not deployed to Vercel yet.
 
 ## Next steps
-Phase 3: palette picker + locks. See PLAN.md.
+Phase 4: a second recipe (flow fields). See PLAN.md.

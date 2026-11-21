@@ -1,0 +1,93 @@
+import { PALETTES } from './core/palettes'
+import { paletteById, SLIDERS, type SettingKey, type Settings, type SliderKey } from './core/settings'
+import type { Locked } from './core/settings'
+
+interface Props {
+  settings: Settings
+  locked: Locked
+  onPalette: (id: string) => void
+  onSlider: (key: SliderKey, value: number) => void
+  onToggleLock: (key: SettingKey) => void
+}
+
+export function SettingsPanel({ settings, locked, onPalette, onSlider, onToggleLock }: Props) {
+  return (
+    <aside className="panel" aria-label="Settings">
+      <section className="setting">
+        <div className="setting-head">
+          <span className="setting-label" id="palette-label">
+            Palette
+          </span>
+          <span className="setting-value">{paletteById(settings.palette).name}</span>
+          <LockButton name="palette" locked={locked.palette !== undefined} onToggle={() => onToggleLock('palette')} />
+        </div>
+        <div className="swatches" role="group" aria-labelledby="palette-label">
+          {PALETTES.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              className="swatch"
+              aria-pressed={p.id === settings.palette}
+              aria-label={p.name}
+              title={p.name}
+              onClick={() => onPalette(p.id)}
+            >
+              {p.colors.map((c) => (
+                <span key={c} style={{ background: c }} />
+              ))}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {SLIDERS.map(({ key, label, hint }) => (
+        <section className="setting" key={key}>
+          <div className="setting-head">
+            <label className="setting-label" htmlFor={`slider-${key}`} title={hint}>
+              {label}
+            </label>
+            <output className="setting-value" htmlFor={`slider-${key}`}>
+              {settings[key]}
+            </output>
+            <LockButton name={label.toLowerCase()} locked={locked[key] !== undefined} onToggle={() => onToggleLock(key)} />
+          </div>
+          <input
+            id={`slider-${key}`}
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={settings[key]}
+            onChange={(e) => onSlider(key, e.currentTarget.valueAsNumber)}
+          />
+        </section>
+      ))}
+
+      <p className="panel-note">Locked settings stay put when you shuffle. Changing a setting locks it.</p>
+    </aside>
+  )
+}
+
+function LockButton({ name, locked, onToggle }: { name: string; locked: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      className="lock"
+      aria-pressed={locked}
+      aria-label={`Lock ${name}`}
+      title={locked ? `Locked: Shuffle keeps this ${name}` : `Lock so Shuffle keeps this ${name}`}
+      onClick={onToggle}
+    >
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+        <rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="currentColor" />
+        <path
+          d={locked ? 'M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2' : 'M5.2 7V5a2.8 2.8 0 0 1 5.5-.8'}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
+      </svg>
+    </button>
+  )
+}
