@@ -104,7 +104,7 @@ export function softField(seed: string, opts: SoftOptions, fw: number, fh: numbe
 
 export const soft: Recipe = {
   id: 'soft',
-  name: 'Soft gradients',
+  name: 'Soft',
   version: 1,
   draw(ctx, { seed, width, height, palette, density, scale, draft }) {
     const fieldScale = (draft ? DRAFT_FIELD_SHORT_SIDE : FIELD_SHORT_SIDE) / Math.min(width, height)

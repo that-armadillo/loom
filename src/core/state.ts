@@ -77,6 +77,11 @@ export function withSeed(state: WallpaperState, seed: string): WallpaperState {
   return { ...state, seed }
 }
 
+/** Switching recipe keeps the seed and every lock: same mood, new style. */
+export function withRecipe(state: WallpaperState, recipe: RecipeId): WallpaperState {
+  return state.recipe === recipe ? state : { ...state, recipe }
+}
+
 /** Setting a value locks it. Returns the same object if nothing changed. */
 export function withSetting<K extends SettingKey>(state: WallpaperState, key: K, value: Settings[K]): WallpaperState {
   if (state.locked[key] === value) return state

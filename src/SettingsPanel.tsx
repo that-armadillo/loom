@@ -1,8 +1,11 @@
+import { RECIPES, type RecipeId } from './recipes'
 import { PALETTES } from './core/palettes'
 import { paletteById, SLIDERS, type SettingKey, type Settings, type SliderKey } from './core/settings'
 import type { Locked } from './core/settings'
 
 interface Props {
+  recipe: RecipeId
+  onRecipe: (id: RecipeId) => void
   settings: Settings
   locked: Locked
   onPalette: (id: string) => void
@@ -10,9 +13,24 @@ interface Props {
   onToggleLock: (key: SettingKey) => void
 }
 
-export function SettingsPanel({ settings, locked, onPalette, onSlider, onToggleLock }: Props) {
+export function SettingsPanel({ recipe, onRecipe, settings, locked, onPalette, onSlider, onToggleLock }: Props) {
   return (
     <aside className="panel" aria-label="Settings">
+      <section className="setting">
+        <div className="setting-head">
+          <span className="setting-label" id="style-label">
+            Style
+          </span>
+        </div>
+        <div className="segments" role="group" aria-labelledby="style-label">
+          {(Object.keys(RECIPES) as RecipeId[]).map((id) => (
+            <button key={id} type="button" className="segment" aria-pressed={id === recipe} onClick={() => onRecipe(id)}>
+              {RECIPES[id].name}
+            </button>
+          ))}
+        </div>
+      </section>
+
       <section className="setting">
         <div className="setting-head">
           <span className="setting-label" id="palette-label">
