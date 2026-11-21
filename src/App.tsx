@@ -1,11 +1,23 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { ambientColor, renderWallpaper } from './core/render'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { renderWallpaper } from './core/render'
 import { randomSeed, todaySeed } from './core/seed'
 import { resolveSettings, type SettingKey, type SliderKey } from './core/settings'
 import { DEFAULT_SIZE, SIZES, type SizeId } from './core/sizes'
 import { fromSearch, toggleLock, toSearch, withRecipe, withSeed, withSetting, withSize, type WallpaperState } from './core/state'
 import { DEFAULT_RECIPE, type RecipeId } from './recipes'
+import { LockScreenOverlay } from './LockScreenOverlay'
 import { SettingsPanel } from './SettingsPanel'
+
+const OVERLAY_KEY = 'loom.lockOverlay'
+
+/** A per-viewer preference, so it lives in this browser, not in the link. */
+function readOverlayPref(): boolean {
+  try {
+    return localStorage.getItem(OVERLAY_KEY) === '1'
+  } catch {
+    return false
+  }
+}
 
 function initialState(): WallpaperState {
   return (
@@ -45,6 +57,15 @@ export default function App() {
   const [state, setState] = useState<WallpaperState>(initialState)
   const [copyStatus, setCopyStatus] = useState<CopyStatus>('idle')
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const [lockOverlay, setLockOverlay] = useState(readOverlayPref)
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(OVERLAY_KEY, lockOverlay ? '1' : '0')
+    } catch {
+      // Storage blocked: the toggle still works for this visit.
+    }
+  }, [lockOverlay])
 
   const settings = useMemo(() => resolveSettings(state.seed, state.locked), [state.seed, state.locked])
 
@@ -173,16 +194,19 @@ export default function App() {
   }, [copyStatus])
 
   return (
-    <div className="app" style={{ '--ambient': ambientColor(state) } as CSSProperties}>
+    <div className="app">
       <header className="brand">Loom</header>
 
       <main className="stage">
-        <canvas
-          ref={canvasRef}
-          width={SIZES[state.size].width}
-          height={SIZES[state.size].height}
-          className="wallpaper"
-          aria-label={`Wallpaper for seed ${state.seed}`} role="img" />
+        <div className="frame">
+          <canvas
+            ref={canvasRef}
+            width={SIZES[state.size].width}
+            height={SIZES[state.size].height}
+            className="wallpaper"
+            aria-label={`Wallpaper for seed ${state.seed}`} role="img" />
+          {lockOverlay && state.size === 'phone' && <LockScreenOverlay />}
+        </div>
       </main>
 
       <footer className="controls">
@@ -209,6 +233,8 @@ export default function App() {
         recipe={state.recipe}
         size={state.size}
         onSize={setSize}
+        lockOverlay={lockOverlay}
+        onLockOverlay={setLockOverlay}
         onRecipe={setRecipe}
         settings={settings}
         locked={state.locked}

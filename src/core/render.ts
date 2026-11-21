@@ -77,8 +77,3 @@ function drawAt(
     ctx.putImageData(image, 0, 0)
   }
 }
-
-/** The ground-ish colour of a wallpaper, for tinting the UI around it. */
-export function ambientColor(state: WallpaperState): string {
-  return paletteById(resolveSettings(state.seed, state.locked).palette).colors[0]
-}
