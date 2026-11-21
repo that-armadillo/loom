@@ -61,6 +61,13 @@ export default function App() {
       if (!canvasRef.current) return
       renderWallpaper(canvasRef.current, state, draft)
       draftPending.current = draft
+      // A quick settle on each new wallpaper; slider drags stay instant.
+      if (!draft && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        canvasRef.current.animate(
+          [{ opacity: 0.4, transform: 'scale(0.992)' }, { opacity: 1, transform: 'none' }],
+          { duration: 450, easing: 'ease' },
+        )
+      }
     })
     if (!draft) return () => cancelAnimationFrame(frame)
     const settle = setTimeout(() => {

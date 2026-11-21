@@ -34,4 +34,4 @@ Repo: https://github.com/that-armadillo/loom (private). Work on feature branches
 - Not deployed to Vercel yet.
 
 ## Next steps
-Phase 5 remainder: the tool's own look and feel (quiet for now). Not checked: big exports (ultrawide ~5M px) on older phones. See PLAN.md for optional ideas. Constellations remain an optional fourth recipe.
+Phase 5 look and feel (PR pending): kept the quiet dark UI; wallpaper settles in with a short fade on shuffle/style/size/palette changes (not on slider drags, off with reduced motion), wider wordmark spacing, hover/focus states. A warmer 'character' direction was mocked and not chosen. Not checked: big exports (ultrawide ~5M px) on older phones. See PLAN.md for optional ideas. Constellations remain an optional fourth recipe.

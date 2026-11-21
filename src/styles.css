@@ -359,3 +359,19 @@ input[type='range'] {
     display: none;
   }
 }
+
+/* Quiet refinements */
+.brand {
+  letter-spacing: 0.3em;
+  font-weight: 500;
+}
+
+.btn:hover,
+.segment:not([aria-pressed='true']):hover {
+  background: var(--btn-hover);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
