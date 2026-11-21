@@ -1,3 +1,4 @@
+import { makeCanvas, type Ctx2D } from '../core/canvas'
 import { hexToOklab, writeOklabAsRgb, type Oklab } from '../core/color'
 import { createNoise2D } from '../core/noise'
 import type { Palette } from '../core/palettes'
@@ -112,10 +113,8 @@ export const soft: Recipe = {
     const fh = Math.max(1, Math.round(height * fieldScale))
     const field = softField(seed, { palette, density, scale }, fw, fh)
 
-    const small = document.createElement('canvas')
-    small.width = fw
-    small.height = fh
-    small.getContext('2d')!.putImageData(new ImageData(field, fw, fh), 0, 0)
+    const small = makeCanvas(fw, fh)
+    ;(small.getContext('2d') as Ctx2D).putImageData(new ImageData(field, fw, fh), 0, 0)
 
     ctx.imageSmoothingEnabled = true
     ctx.imageSmoothingQuality = 'high'

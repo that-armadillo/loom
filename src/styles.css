@@ -164,6 +164,19 @@ kbd {
 
 /* ---------- Settings panel ---------- */
 
+.tools {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* Tool tabs are for phones only; the desktop column shows every setting. */
+@media (min-width: 900px) {
+  .panel .tool-tabs {
+    display: none;
+  }
+}
+
 .panel {
   display: flex;
   flex-direction: column;
@@ -335,10 +348,112 @@ input[type='range'] {
   }
 }
 
-/* Phone: panel sits under the preview; leave its first row peeking above the fold. */
+/* Phone: one tool at a time (like a photo editor), so the preview gets most
+   of the screen and nothing scrolls. Order top to bottom: preview, the
+   active tool, the tool tabs, then the main buttons within thumb reach. */
 @media (max-width: 899px) {
+  .app {
+    --brand-h: 40px;
+    position: relative;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .brand {
+    flex: none;
+  }
+
+  .stage {
+    flex: 1;
+    order: 1;
+    container-type: size;
+    padding-top: 4px;
+  }
+
   .wallpaper {
-    max-height: calc(100dvh - var(--controls-h) - var(--brand-h) - 56px);
+    max-height: calc(100cqh - 8px);
+    border-radius: 16px;
+  }
+
+  .lock-overlay {
+    border-radius: 16px;
+  }
+
+  .panel {
+    flex: none;
+    order: 2;
+    gap: 8px;
+    padding: 12px 16px 0;
+    border-top: 0;
+  }
+
+  /* Fixed height, so the preview doesn't jump when switching tools. */
+  .tools {
+    height: 84px;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .setting:not(.active),
+  .setting-label,
+  .panel-note {
+    display: none;
+  }
+
+  /* The tab already names the tool; keep a head only where it has a value and lock. */
+  .setting:not(:has(.lock)) .setting-head {
+    display: none;
+  }
+
+  /* Slider, value and lock on one line. */
+  .setting:has(input[type='range']) {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .setting:has(input[type='range']) .setting-head {
+    order: 2;
+    gap: 4px;
+  }
+
+  .setting:has(input[type='range']) .setting-value {
+    min-width: 3ch;
+    text-align: right;
+  }
+
+  .tool-tabs .segment {
+    font-size: 12px;
+    padding: 0;
+  }
+
+  .swatches {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 4px;
+    margin: -4px;
+    scrollbar-width: none;
+  }
+
+  .swatch {
+    flex: 0 0 64px;
+  }
+
+  .controls {
+    flex: none;
+    order: 3;
+    height: auto;
+    padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+
+  /* The seed moves up next to the wordmark. */
+  .seed {
+    position: absolute;
+    top: 0;
+    right: 20px;
+    max-width: 55%;
+    line-height: var(--brand-h);
   }
 }
 

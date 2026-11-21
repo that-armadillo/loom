@@ -23,6 +23,9 @@ Repo: https://github.com/that-armadillo/loom (private). Live: https://loom-wallp
 - Lock-screen preview (PR #11, merged as c9a2556): a Preview switch (Plain / Lock screen), shown only for Phone size, draws a live clock, date, camera cutout, quick-action buttons and home bar over the preview (`src/LockScreenOverlay.tsx`, SVG in the export's pixel space inside a `.frame` wrapper that shrink-wraps the canvas). Per-browser preference (`localStorage`), not in the URL, never in the download.
 - Same PR: the background glow is one neutral grey for every palette (the palette-tinted wash was distracting), and segmented controls switch selection instantly (the 150 ms cross-fade read as a flicker).
 
+- Smooth mobile (branch `smooth-mobile`, not merged yet): rendering moved to a Web Worker (`src/renderWorker.ts`, `src/renderer.ts`; the visible canvas is handed over with `transferControlToOffscreen`, main-thread fallback where unsupported). Only the latest request is drawn. During a slider drag the main thread never blocked over one frame (17 ms) in a test. Full render now follows on slider release (or 600 ms still), URL replaces are debounced 250 ms (Safari rate-limits `replaceState`). On phones (<900px) the settings work like a photo editor: one tool at a time (Style, Size, Palette, Density, Scale, Grain tabs above the buttons), in a fixed 84px area so the preview doesn't jump; nothing scrolls and the preview gets ~590px of an 844px screen (was ~380px). Seed moves next to the wordmark. Desktop column unchanged. Other options considered: pull-up sheet, full-screen preview with floating panel.
+  - Download goes through the worker (`convertToBlob`). The canvas element only gets its first size from React; the worker resizes it after that.
+
 ## Commands
 - `npm run dev`: dev server (preview config uses port 5179)
 - `npm test`: Vitest (26 tests)
@@ -32,7 +35,7 @@ Repo: https://github.com/that-armadillo/loom (private). Live: https://loom-wallp
 - Smooth drag (PR #3): while a slider moves, a draft render (1/3 size, 120px colour field) takes ~18 ms instead of ~100 ms; the full render follows 150 ms after the slider stops, and Download always exports full quality.
 
 ## Open items
-- Shuffle and palette clicks still do a ~100 ms full render on the main thread. A Web Worker (OffscreenCanvas) would help once Phase 4 recipes get heavier.
+- Not checked on a real phone: worker smoothness, Download on iOS Safari via the worker blob, phone landscape (short screen, small preview).
 - Density/scale now drive the recipe, so images for a given seed differ from the Phase 1 commit. Nothing was shared yet, so `version` stays 1.
 - CI ran green on PR #4 (first run).
 - Not checked: the same link on a second device; Download on iOS Safari.

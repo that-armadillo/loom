@@ -1,6 +1,7 @@
 import { RECIPES } from '../recipes'
 import { paletteById, resolveSettings } from './settings'
 import { rngFor, type Rng } from './random'
+import { makeCanvas, type Ctx2D } from './canvas'
 import { SIZES } from './sizes'
 import type { WallpaperState } from './state'
 
@@ -31,21 +32,19 @@ const DRAFT_SCALE = 1 / 3
  * while a slider is dragged. The grain looks coarser in a draft, so a full
  * render should follow once the drag settles.
  */
-export function renderWallpaper(canvas: HTMLCanvasElement, state: WallpaperState, draft = false): void {
+export function renderWallpaper(canvas: HTMLCanvasElement | OffscreenCanvas, state: WallpaperState, draft = false): void {
   const { width, height } = SIZES[state.size]
   if (canvas.width !== width) canvas.width = width
   if (canvas.height !== height) canvas.height = height
-  const ctx = canvas.getContext('2d')
+  const ctx = canvas.getContext('2d') as Ctx2D | null
   if (!ctx) throw new Error('Canvas 2D is not available')
 
   if (!draft) {
     drawAt(ctx, state, width, height, false)
     return
   }
-  const small = document.createElement('canvas')
-  small.width = Math.round(width * DRAFT_SCALE)
-  small.height = Math.round(height * DRAFT_SCALE)
-  const sctx = small.getContext('2d')
+  const small = makeCanvas(Math.round(width * DRAFT_SCALE), Math.round(height * DRAFT_SCALE))
+  const sctx = small.getContext('2d') as Ctx2D | null
   if (!sctx) throw new Error('Canvas 2D is not available')
   drawAt(sctx, state, small.width, small.height, true)
   ctx.imageSmoothingEnabled = true
@@ -54,7 +53,7 @@ export function renderWallpaper(canvas: HTMLCanvasElement, state: WallpaperState
 }
 
 function drawAt(
-  ctx: CanvasRenderingContext2D,
+  ctx: Ctx2D,
   state: WallpaperState,
   width: number,
   height: number,
