@@ -10,11 +10,11 @@ Repo: https://github.com/that-armadillo/loom (private). Work on feature branches
   - `src/SettingsPanel.tsx`, panel styles in `src/styles.css` (right column ≥900px, below the preview on phones)
   - Rendering is coalesced to one per frame; a slider drag is one history entry.
 
-- CI (`chore/ci`): `.github/workflows/ci.yml` runs typecheck, lint, tests and build on PRs and pushes to `main`.
+- CI (PR #4): `.github/workflows/ci.yml` runs typecheck, lint, tests and build on PRs and pushes to `main`.
 
-- Phase 4 (`feat/flow-field`, stacked on `chore/ci`): second recipe `src/recipes/flow.ts` (noise-driven flow lines, laid out in short-side units so preview = export), a Style switch at the top of the settings panel, `withRecipe` transition. Switching style keeps seed and locks. `flowLayout` is pure and tested (24 tests).
+- Phase 4 (PR #4): second recipe `src/recipes/flow.ts` (noise-driven flow lines, laid out in short-side units so preview = export), a Style switch at the top of the settings panel, `withRecipe` transition. Switching style keeps seed and locks. `flowLayout` is pure and tested (24 tests).
 
-- Third recipe (`feat/waves-recipe`, stacked on `feat/flow-field`): `src/recipes/waves.ts`, layered ridges stepping through the palette in Oklab (density = layers, scale = wavelength). Recipe names shortened to Soft / Flow / Waves to fit the Style switch. 24 tests.
+- Third recipe (PR #4): `src/recipes/waves.ts`, layered ridges stepping through the palette in Oklab (density = layers, scale = wavelength). Recipe names shortened to Soft / Flow / Waves to fit the Style switch. 24 tests.
 
 ## Commands
 - `npm run dev`: dev server (preview config uses port 5179)
@@ -22,11 +22,12 @@ Repo: https://github.com/that-armadillo/loom (private). Work on feature branches
 - `npx tsc -b --noEmit`: typecheck
 - `npm run build`: production build
 
-- `feat/smooth-drag`: while a slider moves, a draft render (1/3 size, 120px colour field) takes ~18 ms instead of ~100 ms; the full render follows 150 ms after the slider stops, and Download always exports full quality.
+- Smooth drag (PR #3): while a slider moves, a draft render (1/3 size, 120px colour field) takes ~18 ms instead of ~100 ms; the full render follows 150 ms after the slider stops, and Download always exports full quality.
 
 ## Open items
 - Shuffle and palette clicks still do a ~100 ms full render on the main thread. A Web Worker (OffscreenCanvas) would help once Phase 4 recipes get heavier.
 - Density/scale now drive the recipe, so images for a given seed differ from the Phase 1 commit. Nothing was shared yet, so `version` stays 1.
+- CI ran green on PR #4 (first run).
 - Not checked: the same link on a second device; Download on iOS Safari.
 - Not deployed to Vercel yet.
 
