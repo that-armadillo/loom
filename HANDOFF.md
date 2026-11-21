@@ -12,13 +12,15 @@ Repo: https://github.com/that-armadillo/loom (private). Work on feature branches
 
 - CI (PR #4): `.github/workflows/ci.yml` runs typecheck, lint, tests and build on PRs and pushes to `main`.
 
-- Phase 4 (PR #4): second recipe `src/recipes/flow.ts` (noise-driven flow lines, laid out in short-side units so preview = export), a Style switch at the top of the settings panel, `withRecipe` transition. Switching style keeps seed and locks. `flowLayout` is pure and tested (24 tests).
+- Phase 4 (PR #4): second recipe `src/recipes/flow.ts` (noise-driven flow lines, laid out in short-side units so preview = export), a Style switch at the top of the settings panel, `withRecipe` transition. Switching style keeps seed and locks. `flowLayout` is pure and tested (26 tests).
 
 - Third recipe (PR #4): `src/recipes/waves.ts`, layered ridges stepping through the palette in Oklab (density = layers, scale = wavelength). Recipe names shortened to Soft / Flow / Waves to fit the Style switch. 24 tests.
 
+- Phase 5 (branch `phase-5-presets`): Size switch (Phone / Desktop 2560×1440 / Ultrawide 3440×1440 / Square 2048²) in the settings panel, `withSize` transition (keeps seed and locks, `d` in URL), and a Today button that sets the seed to the local date. 26 tests.
+
 ## Commands
 - `npm run dev`: dev server (preview config uses port 5179)
-- `npm test`: Vitest (24 tests)
+- `npm test`: Vitest (26 tests)
 - `npx tsc -b --noEmit`: typecheck
 - `npm run build`: production build
 
@@ -32,4 +34,4 @@ Repo: https://github.com/that-armadillo/loom (private). Work on feature branches
 - Not deployed to Vercel yet.
 
 ## Next steps
-Phase 5 (device presets, today's seed, polish), see PLAN.md. Constellations remain an optional fourth recipe.
+Phase 5 remainder: the tool's own look and feel (quiet for now); on 390px the button row wraps with Copy link alone on row two. Not checked: big exports (ultrawide ~5M px) on older phones. See PLAN.md for optional ideas. Constellations remain an optional fourth recipe.

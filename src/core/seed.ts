@@ -41,3 +41,9 @@ export function cleanSeed(raw: string | null | undefined): string | null {
   const s = (raw ?? '').trim().slice(0, MAX_SEED_LENGTH)
   return s.length > 0 ? s : null
 }
+
+/** Today's seed is the local date (2026-11-21), so everyone gets the same wallpaper on a given day. */
+export function todaySeed(now: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+}

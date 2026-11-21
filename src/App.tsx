@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { ambientColor, renderWallpaper } from './core/render'
-import { randomSeed } from './core/seed'
+import { randomSeed, todaySeed } from './core/seed'
 import { resolveSettings, type SettingKey, type SliderKey } from './core/settings'
-import { DEFAULT_SIZE, SIZES } from './core/sizes'
-import { fromSearch, toggleLock, toSearch, withRecipe, withSeed, withSetting, type WallpaperState } from './core/state'
+import { DEFAULT_SIZE, SIZES, type SizeId } from './core/sizes'
+import { fromSearch, toggleLock, toSearch, withRecipe, withSeed, withSetting, withSize, type WallpaperState } from './core/state'
 import { DEFAULT_RECIPE, type RecipeId } from './recipes'
 import { SettingsPanel } from './SettingsPanel'
 
@@ -109,6 +109,8 @@ export default function App() {
   }, [])
 
   const shuffle = useCallback(() => update((s) => withSeed(s, randomSeed())), [update])
+  const setSize = useCallback((id: SizeId) => update((s) => withSize(s, id)), [update])
+  const today = useCallback(() => update((s) => withSeed(s, todaySeed())), [update])
   const setRecipe = useCallback((id: RecipeId) => update((s) => withRecipe(s, id)), [update])
   const setPalette = useCallback((id: string) => update((s) => withSetting(s, 'palette', id)), [update])
   const setSlider = useCallback(
@@ -184,6 +186,9 @@ export default function App() {
           <button type="button" className="btn primary" onClick={shuffle}>
             Shuffle <kbd>Space</kbd>
           </button>
+          <button type="button" className="btn" onClick={today} title="Seed from today's date">
+            Today
+          </button>
           <button type="button" className="btn" onClick={download}>
             Download
           </button>
@@ -195,6 +200,8 @@ export default function App() {
 
       <SettingsPanel
         recipe={state.recipe}
+        size={state.size}
+        onSize={setSize}
         onRecipe={setRecipe}
         settings={settings}
         locked={state.locked}
