@@ -1,0 +1,23 @@
+import type { Palette } from '../core/palettes'
+
+export interface RecipeInput {
+  seed: string
+  width: number
+  height: number
+  palette: Palette
+}
+
+/**
+ * A recipe draws one style of wallpaper. It must be deterministic: the same
+ * input always paints the same pixels. Randomness comes only from
+ * `rngFor(seed, facet)`. Grain and export are shared and live outside.
+ *
+ * If a recipe change would alter existing images, bump `version` so old
+ * links can be detected (and, if it matters, keep the old code path).
+ */
+export interface Recipe {
+  id: string
+  name: string
+  version: number
+  draw(ctx: CanvasRenderingContext2D, input: RecipeInput): void
+}

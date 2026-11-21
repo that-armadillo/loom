@@ -1,0 +1,157 @@
+:root {
+  --bg: #0e0e10;
+  --fg: #ecebe8;
+  --muted: #8d8b87;
+  --line: rgb(255 255 255 / 0.1);
+  --btn: rgb(255 255 255 / 0.06);
+  --btn-hover: rgb(255 255 255 / 0.12);
+  --radius: 10px;
+  --controls-h: 112px;
+  --brand-h: 48px;
+  color-scheme: dark;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: var(--fg);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+}
+
+.app {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  /* A faint wash of the wallpaper's palette behind everything. */
+  background: radial-gradient(
+      120% 80% at 50% 40%,
+      color-mix(in oklab, var(--ambient, var(--bg)) 22%, transparent),
+      transparent 70%
+    ),
+    var(--bg);
+  transition: background 0.6s ease;
+}
+
+.brand {
+  height: var(--brand-h);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  min-height: 0;
+}
+
+.wallpaper {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: calc(100dvh - var(--controls-h) - var(--brand-h) - 8px);
+  border-radius: 22px;
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 24px 60px -20px rgb(0 0 0 / 0.7);
+}
+
+.controls {
+  height: var(--controls-h);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 16px;
+}
+
+.seed {
+  margin: 0;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 13px;
+  color: var(--muted);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.btn {
+  appearance: none;
+  font: inherit;
+  font-size: 14px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--btn);
+  color: var(--fg);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.btn:hover {
+  background: var(--btn-hover);
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+
+.btn.primary {
+  background: var(--fg);
+  color: var(--bg);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.btn.primary:hover {
+  background: #fff;
+}
+
+kbd {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 11px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.1);
+  font-weight: 500;
+}
+
+/* Touch devices have no Space key. */
+@media (hover: none) {
+  kbd {
+    display: none;
+  }
+}
