@@ -8,6 +8,8 @@ interface Props {
   recipe: RecipeId
   size: SizeId
   onSize: (id: SizeId) => void
+  lockOverlay: boolean
+  onLockOverlay: (on: boolean) => void
   onRecipe: (id: RecipeId) => void
   settings: Settings
   locked: Locked
@@ -16,7 +18,7 @@ interface Props {
   onToggleLock: (key: SettingKey) => void
 }
 
-export function SettingsPanel({ recipe, size, onSize, onRecipe, settings, locked, onPalette, onSlider, onToggleLock }: Props) {
+export function SettingsPanel({ recipe, size, onSize, lockOverlay, onLockOverlay, onRecipe, settings, locked, onPalette, onSlider, onToggleLock }: Props) {
   return (
     <aside className="panel" aria-label="Settings">
       <section className="setting">
@@ -51,6 +53,25 @@ export function SettingsPanel({ recipe, size, onSize, onRecipe, settings, locked
           ))}
         </div>
       </section>
+
+      {size === 'phone' && (
+        <section className="setting">
+          <div className="setting-head">
+            <span className="setting-label" id="preview-label">
+              Preview
+            </span>
+            <span className="setting-value">{lockOverlay ? 'Not in download' : ''}</span>
+          </div>
+          <div className="segments" role="group" aria-labelledby="preview-label">
+            <button type="button" className="segment" aria-pressed={!lockOverlay} onClick={() => onLockOverlay(false)}>
+              Plain
+            </button>
+            <button type="button" className="segment" aria-pressed={lockOverlay} onClick={() => onLockOverlay(true)}>
+              Lock screen
+            </button>
+          </div>
+        </section>
+      )}
 
       <section className="setting">
         <div className="setting-head">

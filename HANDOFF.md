@@ -20,6 +20,8 @@ Repo: https://github.com/that-armadillo/loom (private). Live: https://loom-wallp
 
 - Phase 5 look and feel (PR #7, #8): buttons stay on one row below 480px; kept the quiet dark UI, wallpaper settles in with a 450 ms fade on shuffle/style/size/palette changes (not on slider drags, off with reduced motion), wider wordmark spacing, hover/focus states. A warmer "character" direction was mocked and not chosen.
 
+- Lock-screen preview (branch `lock-screen-preview`, not merged yet): a Preview switch (Plain / Lock screen) in the settings panel draws a live clock, date and the usual lock-screen furniture over the preview, in the export's own pixel space (`src/LockScreenOverlay.tsx`, SVG in a `.frame` wrapper that shrink-wraps the canvas). Phone size only: the switch is hidden for other sizes. The background glow is now one neutral grey for every palette (was a wash of the palette's first colour; it changed with each palette and distracted). Segment selection now switches instantly (the 150 ms cross-fade read as a flicker). It's a per-browser preference (`localStorage`), not in the URL, and never in the download.
+
 ## Commands
 - `npm run dev`: dev server (preview config uses port 5179)
 - `npm test`: Vitest (26 tests)
@@ -37,4 +39,4 @@ Repo: https://github.com/that-armadillo/loom (private). Live: https://loom-wallp
 
 ## Next steps
 - Check a shared link on a second device (canvas output can differ slightly between GPUs/browsers).
-- Optional, see PLAN.md: lock-screen overlay, iOS Share-sheet save, contact-sheet view, editable seed text, Web Worker rendering, Constellations as a fourth recipe.
+- Optional, see PLAN.md: iOS Share-sheet save, contact-sheet view, editable seed text, Web Worker rendering, Constellations as a fourth recipe.

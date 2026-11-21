@@ -48,7 +48,7 @@ Device presets (phone / desktop / ultrawide / square), today's seed, the tool's 
 ## Open questions, with my lean
 
 - **Phone-first or desktop too?** Phone-first: default size, layout tuned for 390px. Desktop costs little since a preset only changes width × height. Add it in Phase 5.
-- **Tool UI: quiet or characterful?** Quiet for now (dark, neutral, the wallpaper is the hero, a faint wash of the current palette behind it). Revisit in Phase 5 once there's more to look at.
+- **Tool UI: quiet or characterful?** Quiet for now (dark, neutral, the wallpaper is the hero, a soft neutral grey glow behind it; a palette-tinted wash was tried and dropped as distracting). Revisit in Phase 5 once there's more to look at.
 
 ## Risks
 
