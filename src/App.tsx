@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { renderWallpaper } from './core/render'
 import { randomSeed, todaySeed } from './core/seed'
 import { resolveSettings, type SettingKey, type SliderKey } from './core/settings'
 import { DEFAULT_SIZE, SIZES, type SizeId } from './core/sizes'
 import { fromSearch, toggleLock, toSearch, withRecipe, withSeed, withSetting, withSize, type WallpaperState } from './core/state'
 import { DEFAULT_RECIPE, type RecipeId } from './recipes'
 import { LockScreenOverlay } from './LockScreenOverlay'
+import { rendererFor } from './renderer'
 import { SettingsPanel } from './SettingsPanel'
 
 const OVERLAY_KEY = 'loom.lockOverlay'
@@ -30,8 +30,14 @@ function initialState(): WallpaperState {
   )
 }
 
-/** How long a slider must be still before the full-quality render. */
-const SETTLE_MS = 150
+/**
+ * A slider drag shows fast drafts; the full-quality render follows on
+ * release, or after the slider has been still this long while held.
+ */
+const SETTLE_MS = 600
+
+/** Replacing the URL on every slider step is slow (Safari also rate-limits it). */
+const URL_DEBOUNCE_MS = 250
 
 type CopyStatus = 'idle' | 'copied' | 'failed'
 
@@ -58,6 +64,9 @@ export default function App() {
   const [copyStatus, setCopyStatus] = useState<CopyStatus>('idle')
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [lockOverlay, setLockOverlay] = useState(readOverlayPref)
+  // Only the first size goes on the element: once the canvas belongs to the
+  // render worker, the worker sizes it.
+  const [initialSize] = useState(() => SIZES[state.size])
 
   useEffect(() => {
     try {
@@ -69,37 +78,44 @@ export default function App() {
 
   const settings = useMemo(() => resolveSettings(state.seed, state.locked), [state.seed, state.locked])
 
-  // Draw at most once per frame, always with the latest state. While a
-  // slider is moving, draw a fast draft; the full render follows once it
-  // has been still for a moment.
+  // While a slider is moving, draw fast drafts; the full render follows
+  // once it is released or has been still for a moment. Rendering runs in a
+  // worker where supported, so the main thread stays free for the slider.
   const drafting = useRef(false)
-  const draftPending = useRef(false)
+  const settleNow = useRef<(() => void) | null>(null)
 
   useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const renderer = rendererFor(canvas)
+    // A quick settle on each new wallpaper; slider drags stay instant.
+    renderer.onFade = () => {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+      canvas.animate([{ opacity: 0.4, transform: 'scale(0.992)' }, { opacity: 1, transform: 'none' }], {
+        duration: 450,
+        easing: 'ease',
+      })
+    }
     const draft = drafting.current
     drafting.current = false
-    const frame = requestAnimationFrame(() => {
-      if (!canvasRef.current) return
-      renderWallpaper(canvasRef.current, state, draft)
-      draftPending.current = draft
-      // A quick settle on each new wallpaper; slider drags stay instant.
-      if (!draft && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        canvasRef.current.animate(
-          [{ opacity: 0.4, transform: 'scale(0.992)' }, { opacity: 1, transform: 'none' }],
-          { duration: 450, easing: 'ease' },
-        )
-      }
-    })
-    if (!draft) return () => cancelAnimationFrame(frame)
-    const settle = setTimeout(() => {
-      if (canvasRef.current) renderWallpaper(canvasRef.current, state)
-      draftPending.current = false
-    }, SETTLE_MS)
+    renderer.draw(state, draft, !draft)
+    if (!draft) return
+    let settled = false
+    const settle = () => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      renderer.draw(state, false, false)
+    }
+    const timer = setTimeout(settle, SETTLE_MS)
+    settleNow.current = settle
     return () => {
-      cancelAnimationFrame(frame)
-      clearTimeout(settle)
+      clearTimeout(timer)
+      if (settleNow.current === settle) settleNow.current = null
     }
   }, [state])
+
+  const sliderEnd = useCallback(() => settleNow.current?.(), [])
 
   // History: each change pushes an entry (browser Back = undo), except
   // repeated changes to the same control within a moment, which replace it.
@@ -119,16 +135,31 @@ export default function App() {
     setCopyStatus('idle')
   }, [])
 
+  const pendingUrl = useRef<{ url: string; timer: ReturnType<typeof setTimeout> } | null>(null)
+  const flushUrl = useCallback(() => {
+    const p = pendingUrl.current
+    if (!p) return
+    clearTimeout(p.timer)
+    pendingUrl.current = null
+    window.history.replaceState(null, '', p.url)
+  }, [])
+
   useEffect(() => {
-    const search = toSearch(state)
-    if (search === window.location.search) return
-    const url = `${window.location.pathname}${search}`
-    if (historyMode.current === 'replace') window.history.replaceState(null, '', url)
-    else window.history.pushState(null, '', url)
-  }, [state])
+    const url = `${window.location.pathname}${toSearch(state)}`
+    if (historyMode.current === 'replace') {
+      if (pendingUrl.current) clearTimeout(pendingUrl.current.timer)
+      pendingUrl.current = { url, timer: setTimeout(flushUrl, URL_DEBOUNCE_MS) }
+      return
+    }
+    // Land any pending replace first, so Back returns to the last slider value.
+    flushUrl()
+    if (url !== `${window.location.pathname}${window.location.search}`) window.history.pushState(null, '', url)
+  }, [state, flushUrl])
 
   useEffect(() => {
     const onPop = () => {
+      if (pendingUrl.current) clearTimeout(pendingUrl.current.timer)
+      pendingUrl.current = null
       const next = fromSearch(window.location.search)
       if (next) setState(next)
     }
@@ -159,25 +190,21 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [shuffle])
 
-  const download = useCallback(() => {
+  const download = useCallback(async () => {
     const canvas = canvasRef.current
     if (!canvas) return
-    if (draftPending.current) {
-      renderWallpaper(canvas, state)
-      draftPending.current = false
-    }
-    canvas.toBlob((blob) => {
-      if (!blob) return
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `loom-${state.seed}.png`
-      a.click()
-      setTimeout(() => URL.revokeObjectURL(url), 1000)
-    }, 'image/png')
+    const blob = await rendererFor(canvas).export(state)
+    if (!blob) return
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `loom-${state.seed}.png`
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
   }, [state])
 
   const copyLink = useCallback(async () => {
+    flushUrl()
     const url = window.location.href
     try {
       await navigator.clipboard.writeText(url)
@@ -185,7 +212,7 @@ export default function App() {
     } catch {
       setCopyStatus(legacyCopy(url) ? 'copied' : 'failed')
     }
-  }, [])
+  }, [flushUrl])
 
   useEffect(() => {
     if (copyStatus === 'idle') return
@@ -201,8 +228,8 @@ export default function App() {
         <div className="frame">
           <canvas
             ref={canvasRef}
-            width={SIZES[state.size].width}
-            height={SIZES[state.size].height}
+            width={initialSize.width}
+            height={initialSize.height}
             className="wallpaper"
             aria-label={`Wallpaper for seed ${state.seed}`} role="img" />
           {lockOverlay && state.size === 'phone' && <LockScreenOverlay />}
@@ -240,6 +267,7 @@ export default function App() {
         locked={state.locked}
         onPalette={setPalette}
         onSlider={setSlider}
+        onSliderEnd={sliderEnd}
         onToggleLock={flipLock}
       />
     </div>

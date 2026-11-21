@@ -1,3 +1,4 @@
+import type { Ctx2D } from '../core/canvas'
 import { hexToOklab, writeOklabAsRgb, type Oklab } from '../core/color'
 import { createNoise2D } from '../core/noise'
 import type { Palette } from '../core/palettes'
@@ -90,7 +91,7 @@ function css([L, A, B]: Oklab): string {
   return `rgb(${px[0]} ${px[1]} ${px[2]})`
 }
 
-function drawWaves(ctx: CanvasRenderingContext2D, seed: string, width: number, height: number, palette: Palette, opts: WavesOptions) {
+function drawWaves(ctx: Ctx2D, seed: string, width: number, height: number, palette: Palette, opts: WavesOptions) {
   const unit = Math.min(width, height)
   const { ground, layers } = wavesLayout(seed, opts, width / height, palette.colors)
   const H = height / unit

@@ -1,3 +1,4 @@
+import type { Ctx2D } from '../core/canvas'
 import type { Palette } from '../core/palettes'
 
 export interface RecipeInput {
@@ -28,5 +29,5 @@ export interface Recipe {
   id: string
   name: string
   version: number
-  draw(ctx: CanvasRenderingContext2D, input: RecipeInput): void
+  draw(ctx: Ctx2D, input: RecipeInput): void
 }

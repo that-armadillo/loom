@@ -1,3 +1,4 @@
+import type { Ctx2D } from '../core/canvas'
 import { createNoise2D } from '../core/noise'
 import type { Palette } from '../core/palettes'
 import { range, rngFor, shuffled, int } from '../core/random'
@@ -94,7 +95,7 @@ export function flowLayout(seed: string, opts: FlowOptions, aspect: number, colo
   return { groundIndex, accents, lines }
 }
 
-function drawFlow(ctx: CanvasRenderingContext2D, seed: string, width: number, height: number, palette: Palette, opts: FlowOptions) {
+function drawFlow(ctx: Ctx2D, seed: string, width: number, height: number, palette: Palette, opts: FlowOptions) {
   const unit = Math.min(width, height)
   const { groundIndex, accents, lines } = flowLayout(seed, opts, width / height, palette.colors.length)
 
