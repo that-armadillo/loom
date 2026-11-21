@@ -18,6 +18,8 @@ Repo: https://github.com/that-armadillo/loom (private). Work on feature branches
 
 - Phase 5 (PR #6): Size switch (Phone / Desktop 2560×1440 / Ultrawide 3440×1440 / Square 2048²) in the settings panel, `withSize` transition (keeps seed and locks, `d` in URL), and a Today button that sets the seed to the local date. 26 tests.
 
+- Phase 5 look and feel (PR #7, #8): buttons stay on one row below 480px; kept the quiet dark UI, wallpaper settles in with a 450 ms fade on shuffle/style/size/palette changes (not on slider drags, off with reduced motion), wider wordmark spacing, hover/focus states. A warmer "character" direction was mocked and not chosen.
+
 ## Commands
 - `npm run dev`: dev server (preview config uses port 5179)
 - `npm test`: Vitest (26 tests)
@@ -31,7 +33,9 @@ Repo: https://github.com/that-armadillo/loom (private). Work on feature branches
 - Density/scale now drive the recipe, so images for a given seed differ from the Phase 1 commit. Nothing was shared yet, so `version` stays 1.
 - CI ran green on PR #4 (first run).
 - Not checked: the same link on a second device; Download on iOS Safari.
+- Not checked: ultrawide exports (~5M px) on older phones; 390px layout after the look-and-feel PR.
 - Not deployed to Vercel yet.
 
 ## Next steps
-Phase 5 look and feel (PR pending): kept the quiet dark UI; wallpaper settles in with a short fade on shuffle/style/size/palette changes (not on slider drags, off with reduced motion), wider wordmark spacing, hover/focus states. A warmer 'character' direction was mocked and not chosen. Not checked: big exports (ultrawide ~5M px) on older phones. See PLAN.md for optional ideas. Constellations remain an optional fourth recipe.
+- Deploy to Vercel, then check a shared link on a second device (canvas output can differ slightly between GPUs/browsers).
+- Optional, see PLAN.md: lock-screen overlay, iOS Share-sheet save, contact-sheet view, editable seed text, Web Worker rendering, Constellations as a fourth recipe.
