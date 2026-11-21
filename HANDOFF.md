@@ -1,7 +1,7 @@
 # Handoff
 
 ## Shipped
-Repo: https://github.com/that-armadillo/loom (private). Work on feature branches, squash-merge PRs into `main`.
+Repo: https://github.com/that-armadillo/loom (private). Live: https://loom-wallpapers.vercel.app/ (Vercel, imported from the repo, deploys on merge to `main`). Work on feature branches, squash-merge PRs into `main`.
 
 - Phase 1–2 (ee55da4, now the base of `main`): engine, soft gradients recipe, Shuffle, PNG download, URL state, Copy link.
 - Phase 3 (PR #1, merged as cae3340): settings panel with palette picker, Density / Scale / Grain sliders and a lock per setting.
@@ -34,8 +34,7 @@ Repo: https://github.com/that-armadillo/loom (private). Work on feature branches
 - CI ran green on PR #4 (first run).
 - Not checked: the same link on a second device; Download on iOS Safari.
 - Not checked: ultrawide exports (~5M px) on older phones; 390px layout after the look-and-feel PR.
-- Not deployed to Vercel yet.
 
 ## Next steps
-- Deploy to Vercel, then check a shared link on a second device (canvas output can differ slightly between GPUs/browsers).
+- Check a shared link on a second device (canvas output can differ slightly between GPUs/browsers).
 - Optional, see PLAN.md: lock-screen overlay, iOS Share-sheet save, contact-sheet view, editable seed text, Web Worker rendering, Constellations as a fourth recipe.
