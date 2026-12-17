@@ -308,7 +308,11 @@ describe('golden output', () => {
   // existing shared link now looks different: that needs a deliberate decision
   // (bump the recipe's `version` and the URL `version`, or restore the old
   // output). Update the snapshot only on purpose.
-  const hash = (v: unknown) => hashString(JSON.stringify(v))
+  // Numbers are rounded to 4 decimals first: CI (Linux) and a Mac differ in the
+  // last float digits of trig functions (the flow recipe showed it), which is
+  // far below anything visible but would flip an exact hash.
+  const hash = (v: unknown) =>
+    hashString(JSON.stringify(v, (_k, x) => (typeof x === 'number' ? Math.round(x * 1e4) / 1e4 : x)))
   const colors = PALETTES[0].colors
 
   it('soft gradients', () => {
@@ -317,15 +321,15 @@ describe('golden output', () => {
   })
 
   it('flow', () => {
-    expect(hash(flowLayout('golden', { density: 0.5, scale: 0.5 }, 0.46, 5))).toMatchInlineSnapshot(`2457809528`)
+    expect(hash(flowLayout('golden', { density: 0.5, scale: 0.5 }, 0.46, 5))).toMatchInlineSnapshot(`1784165488`)
   })
 
   it('waves', () => {
-    expect(hash(wavesLayout('golden', { density: 0.5, scale: 0.5 }, 0.46, colors))).toMatchInlineSnapshot(`3495234508`)
+    expect(hash(wavesLayout('golden', { density: 0.5, scale: 0.5 }, 0.46, colors))).toMatchInlineSnapshot(`1658452136`)
   })
 
   it('stars', () => {
-    expect(hash(starsLayout('golden', { density: 0.5, scale: 0.5 }, 0.46, colors))).toMatchInlineSnapshot(`3393047159`)
+    expect(hash(starsLayout('golden', { density: 0.5, scale: 0.5 }, 0.46, colors))).toMatchInlineSnapshot(`3301691460`)
   })
 
   it('derived settings, palettes and tones', () => {

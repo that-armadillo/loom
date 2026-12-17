@@ -51,7 +51,7 @@ Repo: https://github.com/that-armadillo/loom (private). Live: https://loom-wallp
   - Phone landscape left a ~136 px preview. Fixed: a landscape rule (short screens under 900 px wide) puts the preview left and tools plus buttons in a 340 px column right.
   - No golden tests. Fixed: `golden output` in `core.test.ts` pins a hash per recipe, derived settings and tones. A failure means existing shared links changed: bump the recipe `version` and the URL `version`, or restore the output. URL `version` stays 1.
   - A failed export hung forever. Fixed, with a toast.
-  - Open: output uses `Math.cbrt` / `**`, so the same link may differ by a level on another GPU or engine. Needs a second device to check; the golden tests only pin one engine.
+  - Open: output uses `Math.cbrt` / `**` / trig, so the same link may differ by a level on another GPU or engine. **Seen for real:** the flow layout hashed differently on the Linux CI runner than on a Mac (last float digits), so golden hashes round numbers to 4 decimals. The visible effect of such differences is unchecked; needs a second device.
   - Open: iOS Safari download and share could not be tried without a device.
 - Not checked on a real device for the new branch: the share sheet (Safari may need a fresh tap after a slow export; it then falls back to a download), saving to Photos, and the export-failure toast (could not be triggered in the preview).
 - Stars links were made a little stronger (alpha 0.18 + 0.5×strength); tune in `stars.ts` if wanted.
