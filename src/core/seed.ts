@@ -47,3 +47,22 @@ export function todaySeed(now: Date = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 }
+
+const DATE_SEED = /^(\d{4})-(\d{2})-(\d{2})$/
+
+/** True for seeds that are a real calendar date, like those from Today. */
+export function isDateSeed(seed: string): boolean {
+  return shiftDaySeed(seed, 0) === seed
+}
+
+/** The date seed `days` away (-1 = yesterday), or null if `seed` is not a date. */
+export function shiftDaySeed(seed: string, days: number): string | null {
+  const m = DATE_SEED.exec(seed)
+  if (!m) return null
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])]
+  const date = new Date(y, mo - 1, d)
+  // Reject 2026-02-31 and friends: the date must survive the round trip.
+  if (date.getFullYear() !== y || date.getMonth() !== mo - 1 || date.getDate() !== d) return null
+  date.setDate(date.getDate() + days)
+  return todaySeed(date)
+}

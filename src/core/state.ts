@@ -2,7 +2,8 @@ import { DEFAULT_RECIPE, isRecipeId, type RecipeId } from '../recipes'
 import { PALETTE_BY_ID } from './palettes'
 import { cleanSeed } from './seed'
 import { clampSlider, resolveSettings, SLIDERS, type Locked, type SettingKey, type Settings } from './settings'
-import { DEFAULT_SIZE, isSizeId, type SizeId } from './sizes'
+import { clampDims, DEFAULT_CUSTOM, DEFAULT_SIZE, dimsOf, isSizeId, type Dims, type SizeId } from './sizes'
+import { isTone, type Tone } from './tone'
 
 /**
  * Everything needed to recreate a wallpaper. This is the whole app state
@@ -16,7 +17,14 @@ export interface WallpaperState {
   seed: string
   size: SizeId
   locked: Locked
+  /** Only set for `size: 'custom'`. */
+  custom?: Dims
+  /** Absent means `auto`: the palette as it is. */
+  tone?: Tone
 }
+
+/** Pixel size of the export for this state. */
+export const stateDims = (state: Pick<WallpaperState, 'size' | 'custom'>): Dims => dimsOf(state.size, state.custom)
 
 /** Bumped only if the URL format itself changes. */
 export const URL_VERSION = 1
@@ -32,6 +40,12 @@ export function toSearch(state: WallpaperState): string {
     d: state.size,
   })
   const { locked } = state
+  if (state.size === 'custom') {
+    const { width, height } = stateDims(state)
+    params.set('w', String(width))
+    params.set('h', String(height))
+  }
+  if (state.tone && state.tone !== 'auto') params.set('t', state.tone)
   if (locked.palette !== undefined) params.set(LOCK_PARAMS.palette, locked.palette)
   for (const { key } of SLIDERS) {
     const value = locked[key]
@@ -62,12 +76,20 @@ export function fromSearch(search: string): WallpaperState | null {
     if (value !== undefined) locked[key] = value
   }
 
-  return {
+  const size = isSizeId(d) ? d : DEFAULT_SIZE
+  const tone = params.get('t')
+  const state: WallpaperState = {
     seed,
     recipe: isRecipeId(r) ? r : DEFAULT_RECIPE,
-    size: isSizeId(d) ? d : DEFAULT_SIZE,
+    size,
     locked,
   }
+  if (size === 'custom') {
+    const num = (key: string) => (params.get(key)?.trim() ? Number(params.get(key)) : NaN)
+    state.custom = clampDims(num('w'), num('h'))
+  }
+  if (isTone(tone) && tone !== 'auto') state.tone = tone
+  return state
 }
 
 // Pure transitions, so the UI rules are testable without a browser.
@@ -84,7 +106,29 @@ export function withRecipe(state: WallpaperState, recipe: RecipeId): WallpaperSt
 
 /** Switching size keeps seed and locks: same wallpaper, new shape. */
 export function withSize(state: WallpaperState, size: SizeId): WallpaperState {
-  return state.size === size ? state : { ...state, size }
+  if (state.size === size) return state
+  return size === 'custom' ? { ...state, size, custom: state.custom ?? DEFAULT_CUSTOM } : { ...state, size }
+}
+
+/** Custom size: the dimensions are clamped to what an export can hold. */
+export function withCustomSize(state: WallpaperState, width: number, height: number): WallpaperState {
+  const custom = clampDims(width, height)
+  const prev = state.custom ?? DEFAULT_CUSTOM
+  if (state.size === 'custom' && prev.width === custom.width && prev.height === custom.height) return state
+  return { ...state, size: 'custom', custom }
+}
+
+/** Lighter or darker version of the same wallpaper. `auto` drops the key. */
+export function withTone(state: WallpaperState, tone: Tone): WallpaperState {
+  if ((state.tone ?? 'auto') === tone) return state
+  const next: WallpaperState = { ...state, tone }
+  if (tone === 'auto') delete next.tone
+  return next
+}
+
+/** Hands every locked setting back to the seed. */
+export function clearLocks(state: WallpaperState): WallpaperState {
+  return Object.keys(state.locked).length === 0 ? state : { ...state, locked: {} }
 }
 
 /** Setting a value locks it. Returns the same object if nothing changed. */

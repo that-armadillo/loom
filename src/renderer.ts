@@ -1,4 +1,4 @@
-import { renderWallpaper } from './core/render'
+import { renderWallpaper, topLuma } from './core/render'
 import type { WallpaperState } from './core/state'
 
 export type ToWorker =
@@ -7,7 +7,7 @@ export type ToWorker =
   | { type: 'export'; id: number; state: WallpaperState }
 
 export type FromWorker =
-  | { type: 'drawn'; id: number; fade: boolean }
+  | { type: 'drawn'; id: number; fade: boolean; luma: number }
   | { type: 'exported'; id: number; blob: Blob | null }
 
 export interface Renderer {
@@ -17,6 +17,8 @@ export interface Renderer {
   export(state: WallpaperState): Promise<Blob | null>
   /** Called once new pixels are on screen and `fade` was asked for. */
   onFade: (() => void) | null
+  /** Called after each draw with the brightness (0-1) of the top third. */
+  onLuma: ((luma: number) => void) | null
 }
 
 /**
@@ -45,6 +47,7 @@ function workerRenderer(el: HTMLCanvasElement): Renderer {
   const exports = new Map<number, (b: Blob | null) => void>()
   const r: Renderer = {
     onFade: null,
+    onLuma: null,
     draw(state, draft, fade) {
       send({ type: 'draw', id: nextId++, state, draft, fade })
     },
@@ -59,6 +62,7 @@ function workerRenderer(el: HTMLCanvasElement): Renderer {
   worker.addEventListener('message', (e: MessageEvent<FromWorker>) => {
     const msg = e.data
     if (msg.type === 'drawn') {
+      r.onLuma?.(msg.luma)
       if (msg.fade) r.onFade?.()
     } else {
       exports.get(msg.id)?.(msg.blob)
@@ -74,21 +78,30 @@ function mainRenderer(canvas: HTMLCanvasElement): Renderer {
   let shown: { state: WallpaperState; draft: boolean } | null = null
   const r: Renderer = {
     onFade: null,
+    onLuma: null,
     draw(state, draft, fade) {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
         renderWallpaper(canvas, state, draft)
         shown = { state, draft }
+        r.onLuma?.(topLuma(canvas))
         if (fade) r.onFade?.()
       })
     },
     export(state) {
       cancelAnimationFrame(frame)
-      if (shown?.state !== state || shown.draft) {
-        renderWallpaper(canvas, state)
-        shown = { state, draft: false }
+      try {
+        let source: HTMLCanvasElement = canvas
+        if (shown && shown.state === state && !shown.draft) {
+          // The screen already shows this image.
+        } else {
+          source = document.createElement('canvas')
+          renderWallpaper(source, state)
+        }
+        return new Promise((resolve) => source.toBlob(resolve, 'image/png'))
+      } catch {
+        return Promise.resolve(null)
       }
-      return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
     },
   }
   return r
