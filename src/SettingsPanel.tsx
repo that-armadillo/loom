@@ -3,27 +3,41 @@ import { RECIPES, type RecipeId } from './recipes'
 import { PALETTES } from './core/palettes'
 import { paletteById, SLIDERS, type SettingKey, type Settings, type SliderKey } from './core/settings'
 import type { Locked } from './core/settings'
-import { SIZES, type SizeId } from './core/sizes'
+import { CUSTOM_LIMITS, SIZES, type Dims, type PresetId, type SizeId } from './core/sizes'
+import { TONES, type Tone } from './core/tone'
 
-type Tool = 'style' | 'size' | 'palette' | SliderKey
+type Tool = 'style' | 'size' | 'palette' | 'tone' | SliderKey
 
 /** On phones the panel shows one tool at a time, picked from this row. */
-const TOOLS: ReadonlyArray<{ id: Tool; label: string }> = [
+const TOOLS: ReadonlyArray<{ id: Tool; label: string; lock?: SettingKey }> = [
   { id: 'style', label: 'Style' },
   { id: 'size', label: 'Size' },
-  { id: 'palette', label: 'Palette' },
-  ...SLIDERS.map(({ key, label }) => ({ id: key, label })),
+  { id: 'palette', label: 'Palette', lock: 'palette' },
+  { id: 'tone', label: 'Tone' },
+  ...SLIDERS.map(({ key, label }) => ({ id: key as Tool, label, lock: key as SettingKey })),
 ]
+
+const PRESETS = Object.keys(SIZES) as PresetId[]
+const TONE_LABEL: Record<Tone, string> = { auto: 'Auto', light: 'Light', dark: 'Dark' }
 
 interface Props {
   recipe: RecipeId
   size: SizeId
+  dims: Dims
   onSize: (id: SizeId) => void
+  onCustomSize: (width: number, height: number) => void
+  tone: Tone
+  onTone: (tone: Tone) => void
+  /** Save a light and a dark version of this wallpaper together. */
+  onSavePair: () => void
+  saving: boolean
   lockOverlay: boolean
   onLockOverlay: (on: boolean) => void
   onRecipe: (id: RecipeId) => void
   settings: Settings
   locked: Locked
+  lockedNames: string[]
+  onUnlockAll: () => void
   onPalette: (id: string) => void
   onSlider: (key: SliderKey, value: number) => void
   /** The slider was let go: time for the full-quality render. */
@@ -34,19 +48,31 @@ interface Props {
 export const SettingsPanel = memo(function SettingsPanel({
   recipe,
   size,
+  dims,
   onSize,
+  onCustomSize,
+  tone,
+  onTone,
+  onSavePair,
+  saving,
   lockOverlay,
   onLockOverlay,
   onRecipe,
   settings,
   locked,
+  lockedNames,
+  onUnlockAll,
   onPalette,
   onSlider,
   onSliderEnd,
   onToggleLock,
 }: Props) {
   const [tool, setTool] = useState<Tool>('style')
-  const cls = (id: Tool) => (id === tool ? 'setting active' : 'setting')
+  const [dragging, setDragging] = useState<SliderKey | null>(null)
+  const cls = (id: Tool, key?: SettingKey) => {
+    const isLocked = key !== undefined && locked[key] !== undefined
+    return `setting${id === tool ? ' active' : ''}${isLocked ? ' is-locked' : ''}`
+  }
 
   return (
     <aside className="panel" aria-label="Settings">
@@ -72,16 +98,20 @@ export const SettingsPanel = memo(function SettingsPanel({
               Size
             </span>
             <span className="setting-value">
-              {SIZES[size].width}×{SIZES[size].height}
+              {dims.width}×{dims.height}
             </span>
           </div>
-          <div className="segments" role="group" aria-labelledby="size-label">
-            {(Object.keys(SIZES) as SizeId[]).map((id) => (
+          <div className="segments size-segments" role="group" aria-labelledby="size-label">
+            {PRESETS.map((id) => (
               <button key={id} type="button" className="segment" aria-pressed={id === size} onClick={() => onSize(id)}>
                 {SIZES[id].name}
               </button>
             ))}
+            <button type="button" className="segment" aria-pressed={size === 'custom'} onClick={() => onSize('custom')}>
+              Custom
+            </button>
           </div>
+          {size === 'custom' && <CustomSize key={`${dims.width}x${dims.height}`} dims={dims} onChange={onCustomSize} />}
         </section>
 
         {size === 'phone' && (
@@ -103,7 +133,7 @@ export const SettingsPanel = memo(function SettingsPanel({
           </section>
         )}
 
-        <section className={cls('palette')}>
+        <section className={cls('palette', 'palette')}>
           <div className="setting-head">
             <span className="setting-label" id="palette-label">
               Palette
@@ -130,47 +160,147 @@ export const SettingsPanel = memo(function SettingsPanel({
           </div>
         </section>
 
-        {SLIDERS.map(({ key, label, hint }) => (
-          <section className={cls(key)} key={key}>
-            <div className="setting-head">
-              <label className="setting-label" htmlFor={`slider-${key}`} title={hint}>
-                {label}
-              </label>
-              <output className="setting-value" htmlFor={`slider-${key}`}>
-                {settings[key]}
-              </output>
-              <LockButton name={label.toLowerCase()} locked={locked[key] !== undefined} onToggle={() => onToggleLock(key)} />
+        <section className={cls('tone')}>
+          <div className="setting-head">
+            <span className="setting-label" id="tone-label">
+              Tone
+            </span>
+            <span className="setting-value">{tone === 'auto' ? '' : TONE_LABEL[tone]}</span>
+          </div>
+          <div className="tone-row">
+            <div className="segments" role="group" aria-labelledby="tone-label">
+              {TONES.map((t) => (
+                <button key={t} type="button" className="segment" aria-pressed={t === tone} onClick={() => onTone(t)}>
+                  {TONE_LABEL[t]}
+                </button>
+              ))}
             </div>
-            <input
-              id={`slider-${key}`}
-              type="range"
-              min={0}
-              max={100}
-              step={1}
-              value={settings[key]}
-              onChange={(e) => onSlider(key, e.currentTarget.valueAsNumber)}
-              onPointerUp={onSliderEnd}
-              onTouchEnd={onSliderEnd}
-              onKeyUp={onSliderEnd}
-              onBlur={onSliderEnd}
-            />
-          </section>
-        ))}
+            <button type="button" className="btn pair" onClick={onSavePair} disabled={saving} title="Save a light and a dark version of this wallpaper">
+              {saving ? 'Saving…' : 'Save light + dark'}
+            </button>
+          </div>
+        </section>
 
+        {SLIDERS.map(({ key, label, hint }) => {
+          const value = settings[key]
+          const isLocked = locked[key] !== undefined
+          return (
+            <section className={cls(key, key)} key={key}>
+              <div className="setting-head">
+                <label className="setting-label" htmlFor={`slider-${key}`} title={hint}>
+                  {label}
+                </label>
+                <output className="setting-value" htmlFor={`slider-${key}`}>
+                  {value}
+                </output>
+                <LockButton name={label.toLowerCase()} locked={isLocked} onToggle={() => onToggleLock(key)} />
+              </div>
+              <div className="range-wrap">
+                <input
+                  id={`slider-${key}`}
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={value}
+                  title="Double-click to hand this back to the seed"
+                  onChange={(e) => onSlider(key, e.currentTarget.valueAsNumber)}
+                  onPointerDown={() => setDragging(key)}
+                  onKeyDown={(e) => e.key.startsWith('Arrow') && setDragging(key)}
+                  onDoubleClick={() => isLocked && onToggleLock(key)}
+                  onPointerUp={() => {
+                    setDragging(null)
+                    onSliderEnd()
+                  }}
+                  onPointerCancel={() => setDragging(null)}
+                  onTouchEnd={onSliderEnd}
+                  onKeyUp={() => {
+                    setDragging(null)
+                    onSliderEnd()
+                  }}
+                  onBlur={() => {
+                    setDragging(null)
+                    onSliderEnd()
+                  }}
+                />
+                {dragging === key && (
+                  <span className="bubble" aria-hidden="true" style={{ left: `calc(${value}% + ${(0.5 - value / 100) * 16}px)` }}>
+                    {value}
+                  </span>
+                )}
+              </div>
+            </section>
+          )
+        })}
       </div>
 
       <div className="segments tool-tabs" role="group" aria-label="Setting to edit">
-        {TOOLS.map(({ id, label }) => (
-          <button key={id} type="button" className="segment" aria-pressed={id === tool} onClick={() => setTool(id)}>
+        {TOOLS.map(({ id, label, lock }) => (
+          <button
+            key={id}
+            type="button"
+            className={`segment${lock && locked[lock] !== undefined ? ' has-lock' : ''}`}
+            aria-pressed={id === tool}
+            aria-label={lock && locked[lock] !== undefined ? `${label} (locked)` : label}
+            onClick={() => setTool(id)}
+          >
             {label}
           </button>
         ))}
       </div>
 
-      <p className="panel-note">Locked settings stay put when you shuffle. Changing a setting locks it.</p>
+      <div className="panel-note">
+        {lockedNames.length === 0 ? (
+          <p>Nothing is locked, so Shuffle changes everything. Changing a setting locks it.</p>
+        ) : (
+          <p>
+            Shuffle keeps: <strong>{lockedNames.join(', ')}</strong>.{' '}
+            <button type="button" className="link" onClick={onUnlockAll}>
+              Unlock all
+            </button>
+          </p>
+        )}
+      </div>
     </aside>
   )
 })
+
+/** Width and height fields. They apply on Enter or blur, so half-typed numbers never reach the renderer. */
+function CustomSize({ dims, onChange }: { dims: Dims; onChange: (w: number, h: number) => void }) {
+  const [w, setW] = useState(String(dims.width))
+  const [h, setH] = useState(String(dims.height))
+  const apply = () => {
+    const nw = Number(w)
+    const nh = Number(h)
+    if (Number.isFinite(nw) && Number.isFinite(nh) && w.trim() !== '' && h.trim() !== '') onChange(nw, nh)
+    else {
+      setW(String(dims.width))
+      setH(String(dims.height))
+    }
+  }
+  const field = (label: string, value: string, set: (v: string) => void) => (
+    <input
+      type="number"
+      inputMode="numeric"
+      aria-label={label}
+      className="dim"
+      min={CUSTOM_LIMITS.min}
+      max={CUSTOM_LIMITS.max}
+      value={value}
+      onChange={(e) => set(e.currentTarget.value)}
+      onBlur={apply}
+      onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+    />
+  )
+  return (
+    <div className="custom-size">
+      {field('Width in pixels', w, setW)}
+      <span aria-hidden="true">×</span>
+      {field('Height in pixels', h, setH)}
+      <span className="custom-hint">px, {CUSTOM_LIMITS.min}–{CUSTOM_LIMITS.max}</span>
+    </div>
+  )
+}
 
 function LockButton({ name, locked, onToggle }: { name: string; locked: boolean; onToggle: () => void }) {
   return (
@@ -179,7 +309,7 @@ function LockButton({ name, locked, onToggle }: { name: string; locked: boolean;
       className="lock"
       aria-pressed={locked}
       aria-label={`Lock ${name}`}
-      title={locked ? `Locked: Shuffle keeps this ${name}` : `Lock so Shuffle keeps this ${name}`}
+      title={locked ? `Locked: Shuffle keeps this ${name}. Tap to hand it back to the seed.` : `Lock so Shuffle keeps this ${name}`}
       onClick={onToggle}
     >
       <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">

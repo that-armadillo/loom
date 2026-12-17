@@ -4,8 +4,11 @@ import { wavesLayout } from '../recipes/waves'
 import { softField } from '../recipes/soft'
 import { PALETTES, paletteForSeed } from './palettes'
 import { hashString, mulberry32, rngFor } from './random'
-import { cleanSeed, randomSeed, todaySeed } from './seed'
-import { fromSearch, toggleLock, toSearch, withRecipe, withSeed, withSetting, withSize, type WallpaperState } from './state'
+import { cleanSeed, isDateSeed, randomSeed, shiftDaySeed, todaySeed } from './seed'
+import { starsLayout } from '../recipes/stars'
+import { clampDims, CUSTOM_LIMITS } from './sizes'
+import { tonePalette } from './tone'
+import { clearLocks, fromSearch, stateDims, toggleLock, toSearch, withCustomSize, withRecipe, withSeed, withSetting, withSize, withTone, type WallpaperState } from './state'
 import { derivedSetting, resolveSettings } from './settings'
 import { addGrain } from './render'
 
@@ -186,12 +189,151 @@ describe('size presets and today', () => {
 
   it('round-trips every size and keeps seed and locks when switching', () => {
     const base: WallpaperState = { recipe: 'flow', seed: 'one', size: 'phone', locked: { grain: 10 } }
-    for (const size of ['phone', 'desktop', 'ultrawide', 'square'] as const) {
+    for (const size of ['phone', 'android', 'tablet', 'desktop', 'ultrawide', 'square'] as const) {
       const next = withSize(base, size)
       expect(next.seed).toBe('one')
       expect(next.locked).toEqual({ grain: 10 })
       expect(fromSearch(toSearch(next))).toEqual(next)
     }
     expect(withSize(base, 'phone')).toBe(base)
+  })
+})
+
+describe('stars recipe', () => {
+  const colors = PALETTES[5].colors
+  const opts = { density: 0.5, scale: 0.5 }
+
+  it('is deterministic for a seed', () => {
+    expect(starsLayout('one', opts, 0.46, colors)).toEqual(starsLayout('one', opts, 0.46, colors))
+    expect(starsLayout('one', opts, 0.46, colors)).not.toEqual(starsLayout('two', opts, 0.46, colors))
+  })
+
+  it('density adds stars; links point at real stars and stay short', () => {
+    const few = starsLayout('one', { density: 0, scale: 0.5 }, 0.46, colors)
+    const many = starsLayout('one', { density: 1, scale: 0.5 }, 0.46, colors)
+    expect(many.stars.length).toBeGreaterThan(few.stars.length)
+    for (const [i, j, strength] of many.links) {
+      expect(i).toBeLessThan(j)
+      expect(j).toBeLessThan(many.stars.length)
+      expect(strength).toBeGreaterThan(0)
+      expect(strength).toBeLessThanOrEqual(1)
+    }
+  })
+
+  it('keeps every star inside the picture', () => {
+    const { stars } = starsLayout('one', opts, 0.46, colors)
+    for (const s of stars) {
+      expect(s.x).toBeGreaterThanOrEqual(0)
+      expect(s.x).toBeLessThanOrEqual(1)
+      expect(s.y).toBeGreaterThanOrEqual(0)
+      expect(s.y).toBeLessThanOrEqual(1 / 0.46)
+    }
+  })
+})
+
+describe('tone', () => {
+  it('leaves the palette alone for auto and shifts it for light and dark', () => {
+    const p = PALETTES[0]
+    expect(tonePalette(p, undefined)).toBe(p)
+    expect(tonePalette(p, 'auto')).toBe(p)
+    const light = tonePalette(p, 'light').colors
+    const dark = tonePalette(p, 'dark').colors
+    expect(light).toHaveLength(p.colors.length)
+    expect(light).not.toEqual(dark)
+    for (const c of [...light, ...dark]) expect(c).toMatch(/^#[0-9a-f]{6}$/)
+  })
+
+  it('is part of the link only when set, and round-trips', () => {
+    const base: WallpaperState = { recipe: 'soft', seed: 'one', size: 'phone', locked: {} }
+    expect(toSearch(base)).not.toContain('t=')
+    const dark = withTone(base, 'dark')
+    expect(fromSearch(toSearch(dark))).toEqual(dark)
+    expect(withTone(dark, 'auto')).toEqual(base)
+    expect(withTone(base, 'auto')).toBe(base)
+    expect(fromSearch('?s=a&t=nope')?.tone).toBeUndefined()
+  })
+})
+
+describe('custom size', () => {
+  it('clamps to the limits, including the total pixel count', () => {
+    expect(clampDims(10, 99999)).toEqual({ width: CUSTOM_LIMITS.min, height: CUSTOM_LIMITS.max })
+    const big = clampDims(6000, 6000)
+    expect(big.width * big.height).toBeLessThanOrEqual(CUSTOM_LIMITS.maxPixels)
+    expect(clampDims(NaN, 1000.4)).toEqual({ width: 1920, height: 1000 })
+  })
+
+  it('round-trips through the link and keeps seed and locks', () => {
+    const base: WallpaperState = { recipe: 'soft', seed: 'one', size: 'phone', locked: { grain: 10 } }
+    const custom = withCustomSize(base, 1600, 900)
+    expect(stateDims(custom)).toEqual({ width: 1600, height: 900 })
+    expect(custom.seed).toBe('one')
+    expect(custom.locked).toEqual({ grain: 10 })
+    expect(fromSearch(toSearch(custom))).toEqual(custom)
+    expect(withCustomSize(custom, 1600, 900)).toBe(custom)
+    expect(stateDims(withSize(base, 'custom'))).toEqual({ width: 1920, height: 1080 })
+  })
+
+  it('falls back to a safe size when the link has none', () => {
+    expect(fromSearch('?s=a&d=custom')?.custom).toEqual({ width: 1920, height: 1080 })
+    expect(fromSearch('?s=a&d=custom&w=99999&h=5')?.custom).toEqual({ width: 6000, height: 320 })
+  })
+})
+
+describe('date seeds', () => {
+  it('steps a day at a time across month and year ends', () => {
+    expect(shiftDaySeed('2026-12-31', 1)).toBe('2027-01-01')
+    expect(shiftDaySeed('2026-03-01', -1)).toBe('2026-02-28')
+    expect(shiftDaySeed('2026-12-17', 0)).toBe('2026-12-17')
+  })
+
+  it('only treats real dates as date seeds', () => {
+    expect(isDateSeed('2026-12-17')).toBe(true)
+    expect(isDateSeed('2026-02-31')).toBe(false)
+    expect(isDateSeed('amber-harbor-417')).toBe(false)
+    expect(shiftDaySeed('nope', 1)).toBeNull()
+  })
+})
+
+describe('unlock all', () => {
+  it('hands every setting back to the seed', () => {
+    const s: WallpaperState = { recipe: 'soft', seed: 'one', size: 'phone', locked: { grain: 10, palette: 'moss' } }
+    expect(clearLocks(s).locked).toEqual({})
+    const none = { ...s, locked: {} }
+    expect(clearLocks(none)).toBe(none)
+  })
+})
+
+describe('golden output', () => {
+  // These pin what each recipe produces for fixed inputs. If one fails, every
+  // existing shared link now looks different: that needs a deliberate decision
+  // (bump the recipe's `version` and the URL `version`, or restore the old
+  // output). Update the snapshot only on purpose.
+  // Numbers are rounded to 4 decimals first: CI (Linux) and a Mac differ in the
+  // last float digits of trig functions (the flow recipe showed it), which is
+  // far below anything visible but would flip an exact hash.
+  const hash = (v: unknown) =>
+    hashString(JSON.stringify(v, (_k, x) => (typeof x === 'number' ? Math.round(x * 1e4) / 1e4 : x)))
+  const colors = PALETTES[0].colors
+
+  it('soft gradients', () => {
+    const data = softField('golden', { palette: PALETTES[0], density: 0.5, scale: 0.5 }, 48, 96)
+    expect(hashString(Array.from(data).join(','))).toMatchInlineSnapshot(`3493819664`)
+  })
+
+  it('flow', () => {
+    expect(hash(flowLayout('golden', { density: 0.5, scale: 0.5 }, 0.46, 5))).toMatchInlineSnapshot(`1784165488`)
+  })
+
+  it('waves', () => {
+    expect(hash(wavesLayout('golden', { density: 0.5, scale: 0.5 }, 0.46, colors))).toMatchInlineSnapshot(`1658452136`)
+  })
+
+  it('stars', () => {
+    expect(hash(starsLayout('golden', { density: 0.5, scale: 0.5 }, 0.46, colors))).toMatchInlineSnapshot(`3301691460`)
+  })
+
+  it('derived settings, palettes and tones', () => {
+    expect(hash(resolveSettings('golden', {}))).toMatchInlineSnapshot(`351196821`)
+    expect(hash([tonePalette(PALETTES[0], 'light'), tonePalette(PALETTES[0], 'dark')])).toMatchInlineSnapshot(`2095893144`)
   })
 })

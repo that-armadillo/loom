@@ -2,8 +2,8 @@ import { RECIPES } from '../recipes'
 import { paletteById, resolveSettings } from './settings'
 import { rngFor, type Rng } from './random'
 import { makeCanvas, type Ctx2D } from './canvas'
-import { SIZES } from './sizes'
-import type { WallpaperState } from './state'
+import { tonePalette } from './tone'
+import { stateDims, type WallpaperState } from './state'
 
 /** Grain at slider 100. */
 const MAX_GRAIN = 0.1
@@ -33,7 +33,7 @@ const DRAFT_SCALE = 1 / 3
  * render should follow once the drag settles.
  */
 export function renderWallpaper(canvas: HTMLCanvasElement | OffscreenCanvas, state: WallpaperState, draft = false): void {
-  const { width, height } = SIZES[state.size]
+  const { width, height } = stateDims(state)
   if (canvas.width !== width) canvas.width = width
   if (canvas.height !== height) canvas.height = height
   const ctx = canvas.getContext('2d') as Ctx2D | null
@@ -64,7 +64,7 @@ function drawAt(
     seed: state.seed,
     width,
     height,
-    palette: paletteById(settings.palette),
+    palette: tonePalette(paletteById(settings.palette), state.tone),
     density: settings.density / 100,
     scale: settings.scale / 100,
     draft,
@@ -75,4 +75,35 @@ function drawAt(
     addGrain(image.data, rngFor(state.seed, 'grain'), (settings.grain / 100) * MAX_GRAIN)
     ctx.putImageData(image, 0, 0)
   }
+}
+
+/**
+ * A small, full-recipe render for contact sheets and the saved list. Recipes
+ * lay out in short-side units, so this matches the real wallpaper's look.
+ */
+export function renderThumbnail(canvas: HTMLCanvasElement | OffscreenCanvas, state: WallpaperState, longSide: number): void {
+  const { width, height } = stateDims(state)
+  const k = longSide / Math.max(width, height)
+  const w = Math.max(1, Math.round(width * k))
+  const h = Math.max(1, Math.round(height * k))
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d') as Ctx2D | null
+  if (!ctx) throw new Error('Canvas 2D is not available')
+  drawAt(ctx, state, w, h, false)
+}
+
+/**
+ * Average brightness (0-1) of the top third of the picture, where a lock
+ * screen puts its clock. Cheap: the region is shrunk to 16x16 first.
+ */
+export function topLuma(canvas: HTMLCanvasElement | OffscreenCanvas): number {
+  const small = makeCanvas(16, 16)
+  const ctx = small.getContext('2d') as Ctx2D | null
+  if (!ctx || canvas.width === 0 || canvas.height === 0) return 0
+  ctx.drawImage(canvas, 0, 0, canvas.width, canvas.height * 0.33, 0, 0, 16, 16)
+  const d = ctx.getImageData(0, 0, 16, 16).data
+  let sum = 0
+  for (let i = 0; i < d.length; i += 4) sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]
+  return sum / (16 * 16 * 255)
 }
