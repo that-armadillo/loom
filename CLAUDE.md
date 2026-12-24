@@ -12,6 +12,7 @@ Generative wallpaper maker: React + TypeScript + Vite, with rendering in a worke
 - `src/core/worlds.ts`: worlds (franchise moods): palettes, style and motif each. `src/motifs/`: one file per motif, registered in `index.ts`, drawn over the recipe and under the grain.
 - `src/renderer.ts` + `src/renderWorker.ts`: rendering and PNG export (`convertToBlob`) in the worker. The canvas only gets its first size from React; the worker resizes it after that.
 - `src/SettingsPanel.tsx`, `src/App.tsx`, styles in `src/styles.css`.
+- Phone layout (<900px, `src/usePhone.ts`): `src/ActionBar.tsx`, `src/MoreMenu.tsx`, and the phone branch of `SettingsPanel.tsx` with cards from `src/Thumbnail.tsx`.
 
 ## Rules
 - Core and recipes stay pure and deterministic for a given seed. Lay recipes out in short-side units so the preview matches the export.
