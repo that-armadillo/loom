@@ -555,14 +555,16 @@ input[type='range'] {
     width: 34px;
   }
 
-  /* Seven sizes don't fit one row: scroll it. */
-  .size-segments {
+  /* Seven sizes or eight worlds don't fit one row: scroll it. */
+  .size-segments,
+  .world-segments {
     display: flex;
     overflow-x: auto;
     scrollbar-width: none;
   }
 
-  .size-segments .segment {
+  .size-segments .segment,
+  .world-segments .segment {
     flex: 0 0 auto;
     padding: 0 12px;
   }
@@ -572,6 +574,19 @@ input[type='range'] {
   }
 
 
+}
+
+/* World names differ a lot in length: wrap them, each as wide as it needs. */
+@media (min-width: 900px) {
+  .world-segments {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .world-segments .segment {
+    flex: 1 0 auto;
+    padding: 0 10px;
+  }
 }
 
 /* Desktop: preview on the left, settings in a fixed column on the right. */

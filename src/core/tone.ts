@@ -25,5 +25,7 @@ function shift(color: string, tone: 'light' | 'dark'): string {
 
 export function tonePalette(palette: Palette, tone: Tone | undefined): Palette {
   if (!tone || tone === 'auto') return palette
-  return { ...palette, colors: palette.colors.map((c) => shift(c, tone)) }
+  const toned: Palette = { ...palette, colors: palette.colors.map((c) => shift(c, tone)) }
+  if (palette.ink) toned.ink = [shift(palette.ink[0], tone), shift(palette.ink[1], tone)]
+  return toned
 }

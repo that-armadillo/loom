@@ -1,0 +1,29 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`golden output > worlds and motifs > beam 1`] = `246691930`;
+
+exports[`golden output > worlds and motifs > burst 1`] = `3413846186`;
+
+exports[`golden output > worlds and motifs > deus-ex 1`] = `2552367501`;
+
+exports[`golden output > worlds and motifs > facets 1`] = `2900853121`;
+
+exports[`golden output > worlds and motifs > fallout 1`] = `3052539490`;
+
+exports[`golden output > worlds and motifs > invincible 1`] = `702039660`;
+
+exports[`golden output > worlds and motifs > mass-effect 1`] = `1750116216`;
+
+exports[`golden output > worlds and motifs > peaks 1`] = `3486789455`;
+
+exports[`golden output > worlds and motifs > relay 1`] = `2441807799`;
+
+exports[`golden output > worlds and motifs > skyrim 1`] = `3487446479`;
+
+exports[`golden output > worlds and motifs > spider-man 1`] = `11286690`;
+
+exports[`golden output > worlds and motifs > vault 1`] = `2819812903`;
+
+exports[`golden output > worlds and motifs > web 1`] = `4060424289`;
+
+exports[`golden output > worlds and motifs > x-files 1`] = `2761953510`;

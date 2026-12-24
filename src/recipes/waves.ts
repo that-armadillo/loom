@@ -1,8 +1,8 @@
 import type { Ctx2D } from '../core/canvas'
 import { hexToOklab, writeOklabAsRgb, type Oklab } from '../core/color'
 import { createNoise2D } from '../core/noise'
-import type { Palette } from '../core/palettes'
-import { int, range, rngFor, shuffled } from '../core/random'
+import { colorOrder, type Palette } from '../core/palettes'
+import { int, range, rngFor } from '../core/random'
 import type { Recipe } from './types'
 
 /**
@@ -35,14 +35,20 @@ export interface WavesLayout {
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 
-export function wavesLayout(seed: string, opts: WavesOptions, aspect: number, colors: readonly string[]): WavesLayout {
+export function wavesLayout(
+  seed: string,
+  opts: WavesOptions,
+  aspect: number,
+  colors: readonly string[],
+  fixedRoles = false,
+): WavesLayout {
   const { density, scale } = opts
   const W = aspect >= 1 ? aspect : 1
   const H = aspect >= 1 ? 1 : 1 / aspect
 
   const layout = rngFor(seed, 'layout')
   const lab = colors.map(hexToOklab)
-  const order = shuffled(layout, lab.map((_, i) => i))
+  const order = colorOrder(layout, lab.length, fixedRoles)
   const ground = lab[order[0]]
   // Layer colours run through the accents ordered by lightness, so the
   // stack reads as depth rather than a random stripe pattern.
@@ -93,7 +99,7 @@ function css([L, A, B]: Oklab): string {
 
 function drawWaves(ctx: Ctx2D, seed: string, width: number, height: number, palette: Palette, opts: WavesOptions) {
   const unit = Math.min(width, height)
-  const { ground, layers } = wavesLayout(seed, opts, width / height, palette.colors)
+  const { ground, layers } = wavesLayout(seed, opts, width / height, palette.colors, palette.ink !== undefined)
   const H = height / unit
 
   ctx.save()

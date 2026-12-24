@@ -51,7 +51,7 @@ const Thumb = memo(function Thumb({ state, label, onPick, onRemove }: {
 
 /**
  * Full-screen sheet with two views: Explore (a 3×3 contact sheet of new
- * seeds in the current style, size and locks) and Saved (favourites).
+ * seeds in the current world, style, size and locks) and Saved (favourites).
  */
 export function Library({ view, onView, current, saved, onPick, onRemove, onClose }: Props) {
   const [batch, setBatch] = useState(0)
@@ -98,7 +98,7 @@ export function Library({ view, onView, current, saved, onPick, onRemove, onClos
 
         {view === 'explore' ? (
           <>
-            <p className="library-note">New seeds, same style, size and locked settings. Tap one to open it.</p>
+            <p className="library-note">New seeds, same world, style, size and locked settings. Tap one to open it.</p>
             <ul className="thumbs">
               {explored.map((s) => (
                 <Thumb key={`${batch}:${s.seed}`} state={s} label={s.seed} onPick={() => onPick(s)} />

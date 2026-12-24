@@ -1,9 +1,9 @@
 import { DEFAULT_RECIPE, isRecipeId, type RecipeId } from '../recipes'
-import { PALETTE_BY_ID } from './palettes'
 import { cleanSeed } from './seed'
-import { clampSlider, resolveSettings, SLIDERS, type Locked, type SettingKey, type Settings } from './settings'
+import { clampSlider, PALETTE_BY_ID, resolveSettings, SLIDERS, type Locked, type SettingKey, type Settings } from './settings'
 import { clampDims, DEFAULT_CUSTOM, DEFAULT_SIZE, dimsOf, isSizeId, type Dims, type SizeId } from './sizes'
 import { isTone, type Tone } from './tone'
+import { worldById } from './worlds'
 
 /**
  * Everything needed to recreate a wallpaper. This is the whole app state
@@ -21,6 +21,8 @@ export interface WallpaperState {
   custom?: Dims
   /** Absent means `auto`: the palette as it is. */
   tone?: Tone
+  /** World id from `worlds.ts`. Absent means none. */
+  world?: string
 }
 
 /** Pixel size of the export for this state. */
@@ -46,6 +48,7 @@ export function toSearch(state: WallpaperState): string {
     params.set('h', String(height))
   }
   if (state.tone && state.tone !== 'auto') params.set('t', state.tone)
+  if (state.world) params.set('f', state.world)
   if (locked.palette !== undefined) params.set(LOCK_PARAMS.palette, locked.palette)
   for (const { key } of SLIDERS) {
     const value = locked[key]
@@ -89,6 +92,8 @@ export function fromSearch(search: string): WallpaperState | null {
     state.custom = clampDims(num('w'), num('h'))
   }
   if (isTone(tone) && tone !== 'auto') state.tone = tone
+  const world = worldById(params.get('f'))
+  if (world) state.world = world.id
   return state
 }
 
@@ -126,6 +131,18 @@ export function withTone(state: WallpaperState, tone: Tone): WallpaperState {
   return next
 }
 
+/**
+ * Entering a world also switches to the style it was designed on, and drops a
+ * locked palette, or the world would show up in someone else's colours.
+ * Leaving one keeps the style. Style and palette can still be changed after.
+ */
+export function withWorld(state: WallpaperState, id: string | undefined): WallpaperState {
+  if (state.world === id) return state
+  const { world: _world, ...next } = clearLock(state, 'palette')
+  const world = worldById(id)
+  return world ? { ...next, world: world.id, recipe: world.recipe } : next
+}
+
 /** Hands every locked setting back to the seed. */
 export function clearLocks(state: WallpaperState): WallpaperState {
   return Object.keys(state.locked).length === 0 ? state : { ...state, locked: {} }
@@ -139,10 +156,12 @@ export function withSetting<K extends SettingKey>(state: WallpaperState, key: K,
 
 /** Lock pins the value currently shown; unlock hands the setting back to the seed. */
 export function toggleLock(state: WallpaperState, key: SettingKey): WallpaperState {
-  if (state.locked[key] !== undefined) {
-    const locked = { ...state.locked }
-    delete locked[key]
-    return { ...state, locked }
-  }
-  return withSetting(state, key, resolveSettings(state.seed, state.locked)[key])
+  if (state.locked[key] !== undefined) return clearLock(state, key)
+  return withSetting(state, key, resolveSettings(state.seed, state.locked, worldById(state.world))[key])
+}
+
+function clearLock(state: WallpaperState, key: SettingKey): WallpaperState {
+  const locked = { ...state.locked }
+  delete locked[key]
+  return { ...state, locked }
 }

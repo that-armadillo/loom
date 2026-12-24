@@ -1,9 +1,13 @@
+import { MOTIFS } from '../motifs'
 import { RECIPES } from '../recipes'
 import { paletteById, resolveSettings } from './settings'
 import { rngFor, type Rng } from './random'
 import { makeCanvas, type Ctx2D } from './canvas'
+import type { Palette } from './palettes'
+import { hexToOklab } from './color'
 import { tonePalette } from './tone'
 import { stateDims, type WallpaperState } from './state'
+import { worldById } from './worlds'
 
 /** Grain at slider 100. */
 const MAX_GRAIN = 0.1
@@ -52,6 +56,12 @@ export function renderWallpaper(canvas: HTMLCanvasElement | OffscreenCanvas, sta
   ctx.drawImage(small, 0, 0, width, height)
 }
 
+/** Motif colours for a palette without its own: the lightest and the darkest. */
+function inkFor(palette: Palette): [string, string] {
+  const byLight = [...palette.colors].sort((a, b) => hexToOklab(b)[0] - hexToOklab(a)[0])
+  return [byLight[0], byLight[byLight.length - 1]]
+}
+
 function drawAt(
   ctx: Ctx2D,
   state: WallpaperState,
@@ -59,16 +69,33 @@ function drawAt(
   height: number,
   draft: boolean,
 ): void {
-  const settings = resolveSettings(state.seed, state.locked)
+  const world = worldById(state.world)
+  const settings = resolveSettings(state.seed, state.locked, world)
+  const palette = tonePalette(paletteById(settings.palette), state.tone)
   RECIPES[state.recipe].draw(ctx, {
     seed: state.seed,
     width,
     height,
-    palette: tonePalette(paletteById(settings.palette), state.tone),
+    palette,
     density: settings.density / 100,
     scale: settings.scale / 100,
     draft,
   })
+
+  if (world) {
+    const unit = Math.min(width, height)
+    ctx.save()
+    ctx.scale(unit, unit)
+    MOTIFS[world.motif](ctx, {
+      seed: state.seed,
+      W: width / unit,
+      H: height / unit,
+      ink: palette.ink ?? inkFor(palette),
+      density: settings.density / 100,
+      scale: settings.scale / 100,
+    })
+    ctx.restore()
+  }
 
   if (settings.grain > 0) {
     const image = ctx.getImageData(0, 0, width, height)

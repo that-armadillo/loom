@@ -26,7 +26,7 @@ Repo: https://github.com/that-armadillo/loom (private). Live: https://loom-wallp
 - Smooth mobile (PR #13, merged): rendering moved to a Web Worker (`src/renderWorker.ts`, `src/renderer.ts`; the visible canvas is handed over with `transferControlToOffscreen`, main-thread fallback where unsupported). Only the latest request is drawn. During a slider drag the main thread never blocked over one frame (17 ms) in a test. Full render now follows on slider release (or 600 ms still), URL replaces are debounced 250 ms (Safari rate-limits `replaceState`). On phones (<900px) the settings work like a photo editor: one tool at a time (Style, Size, Palette, Density, Scale, Grain tabs above the buttons), in a fixed 84px area so the preview doesn't jump; nothing scrolls and the preview gets ~590px of an 844px screen (was ~380px). Seed moves next to the wordmark. Desktop column unchanged. Other options considered: pull-up sheet, full-screen preview with floating panel.
   - Download goes through the worker (`convertToBlob`). The canvas element only gets its first size from React; the worker resizes it after that.
 
-- Library, sharing and more (branch `feature/library-sharing-and-more`, uncommitted, not merged):
+- Library, sharing and more (PR #15, merged as fac0bb4):
   - **Save / share**: on touch devices (`pointer: coarse` + `navigator.canShare` with files) the Download button becomes **Save** and opens the share sheet ("Save Image" → Photos); if the browser refuses the share it falls back to a download. Button shows Saving… / Saved / Failed; a toast explains an export failure. The worker now exports anything the screen isn't showing on a scratch `OffscreenCanvas` (no flash of another image) and catches `convertToBlob` failures (before, a failed export left the promise hanging).
   - **Favourites** (`src/favourites.ts`): heart in the header, stored in `localStorage` (`loom.favourites`, newest first, max 60) as the same query string a shared link uses.
   - **Explore / Saved sheet** (`src/Library.tsx`, grid icon in the header): a 3×3 contact sheet of new seeds in the current style, size, tone and locks ("More" for a new batch), plus the saved list. Thumbnails are full-recipe renders at 260px via `renderThumbnail` in `src/core/render.ts`, one per frame.
@@ -37,9 +37,17 @@ Repo: https://github.com/that-armadillo/loom (private). Live: https://loom-wallp
   - **UI**: undo/redo buttons in the header (the browser's Back/Forward, with a position index `i` kept in `history.state`; Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z); slider value bubble while dragging and double-click to hand a slider back to the seed; locks made visible (a "· locked" tag, a dot on locked tabs on phones, a "Shuffle keeps: …  Unlock all" line, and a one-time toast the first time a change locks a setting).
   - No existing seed renders differently (new URL keys are additive), so `version` stays 1.
 
+- **Worlds** (branch `claude/fervent-lovelace-p1oy7y`): a World picker (None by default) that keeps Shuffle inside a franchise mood. Spider-Man (web), Fallout (vault door, starbursts, scanlines), Deus Ex: Mankind Divided (breaking triangles), The X-Files (light beam over pines), Mass Effect (gate over a planet), Invincible (speed lines, ink splash), Skyrim (two moons, aurora, peaks).
+  - `src/core/worlds.ts` is data: 2-3 palettes, the style it switches to, a motif, optional slider ranges. `src/motifs/*` draws the motif between recipe and grain, in short-side units; Density and Scale drive it too.
+  - A palette with `ink` (world palettes only) fixes the colour roles: `colors[0]` is always the ground, the rest are accents in order, and `ink` is what the motif draws with. An ordinary palette picked inside a world lends its lightest and darkest colours instead.
+  - Decisions: the real franchise names are used as labels (owner's choice); shapes stay abstract, with no logos, characters or traced artwork. Entering a world drops a locked palette and sets the style; both can be changed after. Slider locks stay.
+  - URL key `f`, only when set. World palettes are not in `PALETTES`, because seeds pick by position there. All earlier golden tests pass unchanged, so `version` stays 1.
+  - To add a world: an entry in `worlds.ts`, plus a motif file only if no existing one fits, then `npx vitest run -u` and check that only new snapshots were added.
+  - Not checked on a real phone. The X-Files, Mass Effect and dark palettes are dark by nature, so Tone: Dark makes them very dark.
+
 ## Commands
 - `npm run dev`: dev server (preview config uses port 5179)
-- `npm test`: Vitest (42 tests)
+- `npm test`: Vitest (51 tests)
 - `npm run typecheck` (`tsc -b --noEmit`), `npm run lint` (oxlint), `npm run build`
 - `npm run build`: production build
 

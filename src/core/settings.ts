@@ -1,5 +1,6 @@
-import { PALETTE_BY_ID, PALETTES, paletteForSeed, type Palette } from './palettes'
-import { range, rngFor } from './random'
+import { PALETTES, paletteForSeed, type Palette } from './palettes'
+import { pick, range, rngFor } from './random'
+import { WORLDS, type World } from './worlds'
 
 /**
  * The adjustable parts of a wallpaper. Sliders are integers 0-100 so they
@@ -33,20 +34,26 @@ const DERIVED_RANGE: Record<SliderKey, [number, number]> = {
   grain: [30, 60],
 }
 
-export function derivedSetting<K extends SettingKey>(seed: string, key: K): Settings[K] {
-  if (key === 'palette') return paletteForSeed(seed).id as Settings[K]
-  const [lo, hi] = DERIVED_RANGE[key as SliderKey]
+/** A world narrows what the seed can pick: its own palettes, and its own slider ranges where it has them. */
+export function derivedSetting<K extends SettingKey>(seed: string, key: K, world?: World): Settings[K] {
+  if (key === 'palette') return (world ? pick(rngFor(seed, 'palette'), world.palettes) : paletteForSeed(seed)).id as Settings[K]
+  const [lo, hi] = world?.sliders?.[key as SliderKey] ?? DERIVED_RANGE[key as SliderKey]
   return Math.round(range(rngFor(seed, `setting:${key}`), lo, hi)) as Settings[K]
 }
 
-export function resolveSettings(seed: string, locked: Locked): Settings {
+export function resolveSettings(seed: string, locked: Locked, world?: World): Settings {
   return {
-    palette: locked.palette ?? derivedSetting(seed, 'palette'),
-    density: locked.density ?? derivedSetting(seed, 'density'),
-    scale: locked.scale ?? derivedSetting(seed, 'scale'),
-    grain: locked.grain ?? derivedSetting(seed, 'grain'),
+    palette: locked.palette ?? derivedSetting(seed, 'palette', world),
+    density: locked.density ?? derivedSetting(seed, 'density', world),
+    scale: locked.scale ?? derivedSetting(seed, 'scale', world),
+    grain: locked.grain ?? derivedSetting(seed, 'grain', world),
   }
 }
+
+/** Every palette a link or a lock can name, world palettes included. */
+export const PALETTE_BY_ID: ReadonlyMap<string, Palette> = new Map(
+  [...PALETTES, ...WORLDS.flatMap((w) => w.palettes)].map((p) => [p.id, p]),
+)
 
 export function paletteById(id: string): Palette {
   return PALETTE_BY_ID.get(id) ?? PALETTES[0]
