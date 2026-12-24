@@ -1,15 +1,23 @@
-import { pick, rngFor } from './random'
+import { pick, rngFor, shuffled, type Rng } from './random'
 
 export interface Palette {
   id: string
   name: string
   /** 4-6 hex colors. Recipes choose the roles (ground, accents) themselves. */
   colors: readonly string[]
+  /**
+   * Only on world palettes: the two colours a motif draws with (light, then
+   * dark or second). It also fixes the roles in `colors`: the ground comes
+   * first, then the accents in order of importance.
+   */
+  ink?: readonly [string, string]
 }
 
 /**
  * Curated palettes. Shared by every recipe, so a palette reads the same
- * whether it's on gradients or a flow field.
+ * whether it's on gradients or a flow field. A seed picks by position in this
+ * list, so adding or moving one changes existing shared links. World palettes
+ * live in `worlds.ts` for that reason.
  */
 export const PALETTES: readonly Palette[] = [
   { id: 'dusk', name: 'Dusk', colors: ['#1b1a3a', '#4b3f72', '#e07a5f', '#f2cc8f', '#f4a6a6'] },
@@ -26,9 +34,13 @@ export const PALETTES: readonly Palette[] = [
   { id: 'bloom', name: 'Night bloom', colors: ['#0d0221', '#261447', '#6b2d5c', '#f0a6ca', '#ffd6e0'] },
 ]
 
-export const PALETTE_BY_ID: ReadonlyMap<string, Palette> = new Map(PALETTES.map((p) => [p.id, p]))
-
 /** The palette a seed picks when none is set explicitly. */
 export function paletteForSeed(seed: string): Palette {
   return pick(rngFor(seed, 'palette'), PALETTES)
+}
+
+/** Palette indexes in the order a recipe uses them: the ground, then the accents. */
+export function colorOrder(rng: Rng, count: number, fixedRoles: boolean): number[] {
+  const indexes = Array.from({ length: count }, (_, i) => i)
+  return fixedRoles ? indexes : shuffled(rng, indexes)
 }

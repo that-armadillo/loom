@@ -1,7 +1,7 @@
 import type { Ctx2D } from '../core/canvas'
 import { createNoise2D } from '../core/noise'
-import type { Palette } from '../core/palettes'
-import { range, rngFor, shuffled, int } from '../core/random'
+import { colorOrder, type Palette } from '../core/palettes'
+import { range, rngFor, int } from '../core/random'
 import type { Recipe } from './types'
 
 /**
@@ -40,13 +40,13 @@ export interface FlowLayout {
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 
-export function flowLayout(seed: string, opts: FlowOptions, aspect: number, colorCount: number): FlowLayout {
+export function flowLayout(seed: string, opts: FlowOptions, aspect: number, colorCount: number, fixedRoles = false): FlowLayout {
   const { density, scale } = opts
   const W = aspect >= 1 ? aspect : 1
   const H = aspect >= 1 ? 1 : 1 / aspect
 
   const layout = rngFor(seed, 'layout')
-  const order = shuffled(layout, Array.from({ length: colorCount }, (_, i) => i))
+  const order = colorOrder(layout, colorCount, fixedRoles)
   const groundIndex = order[0]
   const accents = order.slice(1, 1 + int(layout, 2, 3))
 
@@ -97,7 +97,7 @@ export function flowLayout(seed: string, opts: FlowOptions, aspect: number, colo
 
 function drawFlow(ctx: Ctx2D, seed: string, width: number, height: number, palette: Palette, opts: FlowOptions) {
   const unit = Math.min(width, height)
-  const { groundIndex, accents, lines } = flowLayout(seed, opts, width / height, palette.colors.length)
+  const { groundIndex, accents, lines } = flowLayout(seed, opts, width / height, palette.colors.length, palette.ink !== undefined)
 
   ctx.save()
   ctx.fillStyle = palette.colors[groundIndex]

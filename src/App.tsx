@@ -14,9 +14,11 @@ import {
   withSetting,
   withSize,
   withTone,
+  withWorld,
   type WallpaperState,
 } from './core/state'
 import type { Tone } from './core/tone'
+import { worldById } from './core/worlds'
 import { useFavourites } from './favourites'
 import { GridIcon, HeartIcon, IconButton, RedoIcon, UndoIcon } from './icons'
 import { Library, type LibraryView } from './Library'
@@ -176,7 +178,10 @@ export default function App() {
     }
   }, [lockOverlay])
 
-  const settings = useMemo(() => resolveSettings(state.seed, state.locked), [state.seed, state.locked])
+  const settings = useMemo(
+    () => resolveSettings(state.seed, state.locked, worldById(state.world)),
+    [state.seed, state.locked, state.world],
+  )
 
   // While a slider is moving, draw fast drafts; the full render follows
   // once it is released or has been still for a moment. Rendering runs in a
@@ -305,6 +310,7 @@ export default function App() {
   const shuffle = useCallback(() => update((s) => withSeed(s, randomSeed())), [update])
   const setSize = useCallback((id: SizeId) => update((s) => withSize(s, id)), [update])
   const today = useCallback(() => update((s) => withSeed(s, todaySeed())), [update])
+  const setWorld = useCallback((id: string | undefined) => update((s) => withWorld(s, id)), [update])
   const setRecipe = useCallback((id: RecipeId) => update((s) => withRecipe(s, id)), [update])
   const setTone = useCallback((tone: Tone) => update((s) => withTone(s, tone)), [update])
   const setCustomSize = useCallback((w: number, h: number) => update((s) => withCustomSize(s, w, h)), [update])
@@ -521,6 +527,8 @@ export default function App() {
       </footer>
 
       <SettingsPanel
+        world={state.world}
+        onWorld={setWorld}
         recipe={state.recipe}
         size={state.size}
         dims={stateDims(state)}

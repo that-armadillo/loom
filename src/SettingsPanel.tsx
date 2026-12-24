@@ -5,11 +5,13 @@ import { paletteById, SLIDERS, type SettingKey, type Settings, type SliderKey } 
 import type { Locked } from './core/settings'
 import { CUSTOM_LIMITS, SIZES, type Dims, type PresetId, type SizeId } from './core/sizes'
 import { TONES, type Tone } from './core/tone'
+import { worldById, WORLDS } from './core/worlds'
 
-type Tool = 'style' | 'size' | 'palette' | 'tone' | SliderKey
+type Tool = 'world' | 'style' | 'size' | 'palette' | 'tone' | SliderKey
 
 /** On phones the panel shows one tool at a time, picked from this row. */
 const TOOLS: ReadonlyArray<{ id: Tool; label: string; lock?: SettingKey }> = [
+  { id: 'world', label: 'World' },
   { id: 'style', label: 'Style' },
   { id: 'size', label: 'Size' },
   { id: 'palette', label: 'Palette', lock: 'palette' },
@@ -21,6 +23,9 @@ const PRESETS = Object.keys(SIZES) as PresetId[]
 const TONE_LABEL: Record<Tone, string> = { auto: 'Auto', light: 'Light', dark: 'Dark' }
 
 interface Props {
+  /** World id, or undefined for none. */
+  world: string | undefined
+  onWorld: (id: string | undefined) => void
   recipe: RecipeId
   size: SizeId
   dims: Dims
@@ -46,6 +51,8 @@ interface Props {
 }
 
 export const SettingsPanel = memo(function SettingsPanel({
+  world,
+  onWorld,
   recipe,
   size,
   dims,
@@ -77,6 +84,21 @@ export const SettingsPanel = memo(function SettingsPanel({
   return (
     <aside className="panel" aria-label="Settings">
       <div className="tools">
+        <section className={cls('world')}>
+          <div className="setting-head">
+            <span className="setting-label" id="world-label">
+              World
+            </span>
+          </div>
+          <div className="segments world-segments" role="group" aria-labelledby="world-label">
+            {[undefined, ...WORLDS].map((w) => (
+              <button key={w?.id ?? 'none'} type="button" className="segment" aria-pressed={w?.id === world} onClick={() => onWorld(w?.id)}>
+                {w?.name ?? 'None'}
+              </button>
+            ))}
+          </div>
+        </section>
+
         <section className={cls('style')}>
           <div className="setting-head">
             <span className="setting-label" id="style-label">
@@ -142,7 +164,7 @@ export const SettingsPanel = memo(function SettingsPanel({
             <LockButton name="palette" locked={locked.palette !== undefined} onToggle={() => onToggleLock('palette')} />
           </div>
           <div className="swatches" role="group" aria-labelledby="palette-label">
-            {PALETTES.map((p) => (
+            {[...(worldById(world)?.palettes ?? []), ...PALETTES].map((p) => (
               <button
                 key={p.id}
                 type="button"

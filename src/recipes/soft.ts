@@ -1,8 +1,8 @@
 import { makeCanvas, type Ctx2D } from '../core/canvas'
 import { hexToOklab, writeOklabAsRgb, type Oklab } from '../core/color'
 import { createNoise2D } from '../core/noise'
-import type { Palette } from '../core/palettes'
-import { int, range, rngFor, shuffled } from '../core/random'
+import { colorOrder, type Palette } from '../core/palettes'
+import { int, range, rngFor } from '../core/random'
 import type { Recipe } from './types'
 
 /**
@@ -47,7 +47,7 @@ export function softField(seed: string, opts: SoftOptions, fw: number, fh: numbe
 
   const colors = palette.colors.map(hexToOklab)
   const layout = rngFor(seed, 'layout')
-  const order = shuffled(layout, colors.map((_, i) => i))
+  const order = colorOrder(layout, colors.length, palette.ink !== undefined)
   const ground = colors[order[0]]
   // Two or three accents read as a deliberate scheme; all five turn to mud.
   const accents = order.slice(1, 1 + int(layout, 2, 3))

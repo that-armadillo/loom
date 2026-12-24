@@ -8,9 +8,12 @@ import { cleanSeed, isDateSeed, randomSeed, shiftDaySeed, todaySeed } from './se
 import { starsLayout } from '../recipes/stars'
 import { clampDims, CUSTOM_LIMITS } from './sizes'
 import { tonePalette } from './tone'
-import { clearLocks, fromSearch, stateDims, toggleLock, toSearch, withCustomSize, withRecipe, withSeed, withSetting, withSize, withTone, type WallpaperState } from './state'
+import { clearLocks, fromSearch, stateDims, toggleLock, toSearch, withCustomSize, withRecipe, withSeed, withSetting, withSize, withTone, withWorld, type WallpaperState } from './state'
 import { derivedSetting, resolveSettings } from './settings'
 import { addGrain } from './render'
+import type { Ctx2D } from './canvas'
+import { MOTIFS } from '../motifs'
+import { worldById, WORLDS } from './worlds'
 
 const take = (rng: () => number, n: number) => Array.from({ length: n }, rng)
 
@@ -303,6 +306,91 @@ describe('unlock all', () => {
   })
 })
 
+/** Runs a motif against a context that writes down every call and every property set. */
+function recordMotif(id: keyof typeof MOTIFS, seed: string, W = 1, H = 2.16): unknown[] {
+  const calls: unknown[] = []
+  const gradient = { addColorStop: (...args: unknown[]) => calls.push(['stop', ...args]) }
+  const ctx = new Proxy({} as Ctx2D, {
+    get: (_t, name) => (...args: unknown[]) => {
+      calls.push([name, ...args])
+      return gradient
+    },
+    set: (_t, name, value) => {
+      calls.push([name, value === gradient ? 'gradient' : value])
+      return true
+    },
+  })
+  MOTIFS[id](ctx, { seed, W, H, ink: ['#ffeedd', '#102030'], density: 0.5, scale: 0.5 })
+  return calls
+}
+
+describe('worlds', () => {
+  const base: WallpaperState = { recipe: 'soft', seed: 'one', size: 'phone', locked: {} }
+
+  it('round-trips in the link, and only appears there when set', () => {
+    expect(toSearch(base)).not.toContain('f=')
+    for (const { id } of WORLDS) {
+      const s = withWorld(base, id)
+      expect(s.world).toBe(id)
+      expect(fromSearch(toSearch(s))).toEqual(s)
+    }
+    expect(fromSearch('?s=a&f=nope')).toEqual({ ...base, seed: 'a' })
+  })
+
+  it('switches to its own style, and drops only the palette lock', () => {
+    const s = withWorld({ ...base, locked: { palette: 'moss', grain: 10 } }, 'mass-effect')
+    expect(s).toEqual({ ...base, recipe: 'stars', world: 'mass-effect', locked: { grain: 10 } })
+    expect(withWorld(s, 'mass-effect')).toBe(s)
+    expect(withWorld(s, undefined)).toEqual({ ...base, recipe: 'stars', locked: { grain: 10 } })
+  })
+
+  it('keeps every seed within its own palettes and reaches all of them', () => {
+    for (const w of WORLDS) {
+      const seen = new Set(Array.from({ length: 100 }, (_, i) => resolveSettings(`s${i}`, {}, w).palette))
+      expect([...seen].sort()).toEqual(w.palettes.map((p) => p.id).sort())
+    }
+  })
+
+  it('lets a lock win, and a locked world palette round-trips', () => {
+    const s = withWorld(base, 'fallout')
+    expect(resolveSettings(s.seed, { palette: 'moss' }, worldById('fallout')).palette).toBe('moss')
+    const locked = toggleLock(s, 'palette')
+    expect(locked.locked.palette).toMatch(/^fallout-/)
+    expect(fromSearch(toSearch(locked))).toEqual(locked)
+  })
+
+  it('has unique palette ids and valid colours', () => {
+    const all = [...PALETTES, ...WORLDS.flatMap((w) => w.palettes)]
+    expect(new Set(all.map((p) => p.id)).size).toBe(all.length)
+    for (const p of all) {
+      expect(new Set(p.colors).size).toBe(p.colors.length)
+      for (const c of [...p.colors, ...(p.ink ?? [])]) expect(c).toMatch(/^#[0-9a-f]{6}$/)
+    }
+  })
+
+  it('always uses the first world colour as the ground', () => {
+    for (const seed of ['a', 'b', 'c', 'd', 'e']) {
+      expect(flowLayout(seed, { density: 0, scale: 0.5 }, 0.46, 4, true).groundIndex).toBe(0)
+    }
+  })
+
+  it('tones the motif colours with the palette', () => {
+    const p = WORLDS[0].palettes[0]
+    expect(tonePalette(p, 'dark').ink).not.toEqual(p.ink)
+  })
+
+  it('draws every motif the same way for a seed, with finite numbers, at any shape', () => {
+    for (const id of Object.keys(MOTIFS) as Array<keyof typeof MOTIFS>) {
+      for (const [W, H] of [[1, 2.16], [2.39, 1], [1, 1]]) {
+        const calls = recordMotif(id, 'one', W, H)
+        expect(calls).toEqual(recordMotif(id, 'one', W, H))
+        expect(calls.flat().every((v) => typeof v !== 'number' || Number.isFinite(v))).toBe(true)
+      }
+      expect(recordMotif(id, 'one')).not.toEqual(recordMotif(id, 'two'))
+    }
+  })
+})
+
 describe('golden output', () => {
   // These pin what each recipe produces for fixed inputs. If one fails, every
   // existing shared link now looks different: that needs a deliberate decision
@@ -335,5 +423,9 @@ describe('golden output', () => {
   it('derived settings, palettes and tones', () => {
     expect(hash(resolveSettings('golden', {}))).toMatchInlineSnapshot(`351196821`)
     expect(hash([tonePalette(PALETTES[0], 'light'), tonePalette(PALETTES[0], 'dark')])).toMatchInlineSnapshot(`2095893144`)
+  })
+  it('worlds and motifs', () => {
+    for (const w of WORLDS) expect(hash([w.recipe, w.motif, resolveSettings('golden', {}, w), w.palettes.map((p) => [p.id, p.colors, p.ink])])).toMatchSnapshot(w.id)
+    for (const id of Object.keys(MOTIFS) as Array<keyof typeof MOTIFS>) expect(hash(recordMotif(id, 'golden'))).toMatchSnapshot(id)
   })
 })
