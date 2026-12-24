@@ -572,7 +572,6 @@ export default function App() {
 
       {phone && (
         <ActionBar
-          seed={state.seed}
           colors={paletteById(settings.palette).colors}
           onShuffle={shuffle}
           favourite={isFavourite}

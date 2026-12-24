@@ -1267,7 +1267,6 @@ input[type='range'] {
     top: 28px;
     fill: none;
     stroke-width: 1.7;
-    animation: weave 0.7s cubic-bezier(0.3, 0.7, 0.2, 1);
   }
 
   .bead,
@@ -1295,8 +1294,7 @@ input[type='range'] {
     transition: transform 0.1s ease;
   }
 
-  .bead:active,
-  .shuttle:active {
+  .bead:active {
     transform: scale(0.96);
   }
 
@@ -1314,7 +1312,6 @@ input[type='range'] {
     color: var(--bg);
     font-size: 18px;
     font-weight: 600;
-    transition: transform 0.1s ease;
   }
 
   .shuttle-body {
@@ -1332,6 +1329,11 @@ input[type='range'] {
     width: 100%;
     height: 100%;
     fill: var(--fg);
+  }
+
+  /* Pressed: a shade darker, without moving. */
+  .shuttle:active .shuttle-body svg {
+    fill: #cfcdc8;
   }
 
   .bead:focus-visible,
@@ -1540,15 +1542,6 @@ input[type='range'] {
   }
 }
 
-@keyframes weave {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0);
-  }
-}
-
 @keyframes menu-in {
   from {
     opacity: 0;
@@ -1561,7 +1554,6 @@ input[type='range'] {
     transition: none;
   }
 
-  .weft,
   .more-menu:popover-open {
     animation: none;
   }
