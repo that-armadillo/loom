@@ -45,6 +45,18 @@ Repo: https://github.com/that-armadillo/loom (private). Live: https://loom-wallp
   - To add a world: an entry in `worlds.ts`, plus a motif file only if no existing one fits, then `npx vitest run -u` and check that only new snapshots were added.
   - Not checked on a real phone. The X-Files, Mass Effect and dark palettes are dark by nature, so Tone: Dark makes them very dark.
 
+- **Phone redesign** (branch `claude/lucid-galileo-a1rjbc`): the phone layout (<900px) was cramped (30px tabs, 34px icons, eight text tabs in one row). Desktop keeps its layout and shares only the new wordmark and wording.
+  - **Structure**: a large preview, a row of six icon tools, and one action bar (Favourite, Shuffle, Save). The tray starts closed. Tap a tool to open it and tap again to close it. All tools share one tray height, so the preview does not jump between them.
+  - **Tools**: World, Style and Tone show cards with this wallpaper in each option. Density, Scale and Grain are together under Detail. Size shows shapes, with the lock-screen preview as a switch.
+  - **More menu** (`src/MoreMenu.tsx`, native popover): the seed, Today, Copy link and Unlock all. These moved off the main screen on phones.
+  - **Art style**: weaving. Shuffle is a shuttle (`src/ActionBar.tsx`), the thread through the bar uses the wallpaper's palette, and palettes are spools. The thread is the only colour outside the wallpaper; the background stays neutral.
+  - **Sizes**: every phone control is at least 44px to touch, and text fields are 16px so iOS does not zoom on focus. `viewport-fit=cover` makes the safe-area insets work.
+  - Shuffle does not move or animate, by the owner's choice. An earlier version slid the shuttle and redrew the thread. Now it only darkens when pressed.
+  - **Mass Effect motif** (`src/motifs/relay.ts`): redrawn to look more like the gates in the game, at the owner's request. It has a dark plated body, two long arms with a lit slot between them, and larger rings. Position, tilt and planet use the same random draws. Existing Mass Effect links show the new gate. Only the `relay` golden snapshot changed, and URL `version` stays 1.
+  - `src/Thumbnail.tsx` draws thumbnails for the panel and the library, one per frame. Before, a grid drew in one frame.
+  - The "Saved" tab is now "Favourites", because "Save" exports the image.
+  - Checked in Chromium at 320, 360, 393 and 430px wide and in landscape at 320px tall. Not checked in Safari or on a real phone. Phones wider than 900px in landscape still get the desktop layout.
+
 ## Commands
 - `npm run dev`: dev server (preview config uses port 5179)
 - `npm test`: Vitest (51 tests)

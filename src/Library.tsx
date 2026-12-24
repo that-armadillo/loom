@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react'
-import { renderThumbnail } from './core/render'
 import { randomSeed } from './core/seed'
-import { withSeed, type WallpaperState } from './core/state'
+import { toSearch, withSeed, type WallpaperState } from './core/state'
+import { Thumbnail } from './Thumbnail'
 
 export type LibraryView = 'explore' | 'saved'
 
@@ -19,29 +19,20 @@ interface Props {
 const THUMB_LONG_SIDE = 260
 const EXPLORE_COUNT = 9
 
-/** Draws one wallpaper small. Renders are queued one per frame so a grid never freezes the page. */
 const Thumb = memo(function Thumb({ state, label, onPick, onRemove }: {
   state: WallpaperState
   label: string
   onPick: () => void
   onRemove?: () => void
 }) {
-  const ref = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    const canvas = ref.current
-    if (!canvas) return
-    const frame = requestAnimationFrame(() => renderThumbnail(canvas, state, THUMB_LONG_SIDE))
-    return () => cancelAnimationFrame(frame)
-  }, [state])
-
   return (
     <li className="thumb">
       <button type="button" className="thumb-open" onClick={onPick} aria-label={`Open ${label}`}>
-        <canvas ref={ref} />
+        <Thumbnail link={toSearch(state)} longSide={THUMB_LONG_SIDE} />
       </button>
       <span className="thumb-label">{label}</span>
       {onRemove && (
-        <button type="button" className="thumb-remove" onClick={onRemove} aria-label={`Remove ${label} from saved`}>
+        <button type="button" className="thumb-remove" onClick={onRemove} aria-label={`Remove ${label} from favourites`}>
           ×
         </button>
       )}
@@ -76,14 +67,14 @@ export function Library({ view, onView, current, saved, onPick, onRemove, onClos
 
   return (
     <div className="library-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="library" role="dialog" aria-modal="true" aria-label="Explore and saved wallpapers" ref={dialogRef} tabIndex={-1}>
+      <div className="library" role="dialog" aria-modal="true" aria-label="Explore and favourites" ref={dialogRef} tabIndex={-1}>
         <header className="library-head">
           <div className="segments library-tabs" role="group" aria-label="View">
             <button type="button" className="segment" aria-pressed={view === 'explore'} onClick={() => onView('explore')}>
               Explore
             </button>
             <button type="button" className="segment" aria-pressed={view === 'saved'} onClick={() => onView('saved')}>
-              Saved{saved.length > 0 ? ` (${saved.length})` : ''}
+              Favourites{saved.length > 0 ? ` (${saved.length})` : ''}
             </button>
           </div>
           {view === 'explore' && (
@@ -92,7 +83,7 @@ export function Library({ view, onView, current, saved, onPick, onRemove, onClos
             </button>
           )}
           <button type="button" className="btn library-close" onClick={onClose} aria-label="Close">
-            Close
+            ×
           </button>
         </header>
 
@@ -106,7 +97,7 @@ export function Library({ view, onView, current, saved, onPick, onRemove, onClos
             </ul>
           </>
         ) : saved.length === 0 ? (
-          <p className="library-empty">Nothing saved yet. Tap the heart under a wallpaper you like to keep it here.</p>
+          <p className="library-empty">No favourites yet. Tap the heart on a wallpaper you like to keep it here.</p>
         ) : (
           <ul className="thumbs">
             {saved.map(({ key, state }) => (

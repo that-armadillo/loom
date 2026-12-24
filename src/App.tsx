@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ActionBar } from './ActionBar'
 import { cleanSeed, isDateSeed, randomSeed, shiftDaySeed, todaySeed } from './core/seed'
-import { resolveSettings, SLIDERS, type SettingKey, type SliderKey } from './core/settings'
+import { paletteById, resolveSettings, SLIDERS, type SettingKey, type SliderKey } from './core/settings'
 import { DEFAULT_SIZE, type SizeId } from './core/sizes'
 import {
   clearLocks,
@@ -20,12 +21,14 @@ import {
 import type { Tone } from './core/tone'
 import { worldById } from './core/worlds'
 import { useFavourites } from './favourites'
-import { GridIcon, HeartIcon, IconButton, RedoIcon, UndoIcon } from './icons'
+import { GridIcon, HeartIcon, IconButton, RedoIcon, UndoIcon, Wordmark } from './icons'
 import { Library, type LibraryView } from './Library'
+import { MoreMenu } from './MoreMenu'
 import { DEFAULT_RECIPE, type RecipeId } from './recipes'
 import { LockScreenOverlay } from './LockScreenOverlay'
 import { rendererFor } from './renderer'
 import { SettingsPanel } from './SettingsPanel'
+import { usePhone } from './usePhone'
 
 const OVERLAY_KEY = 'loom.lockOverlay'
 const LOCK_HINT_KEY = 'loom.lockHintSeen'
@@ -160,6 +163,7 @@ export default function App() {
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle')
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null)
   const favourites = useFavourites()
+  const phone = usePhone()
   const shareFiles = useMemo(() => canShareFiles(), [])
   const saving = useRef(false)
 
@@ -444,7 +448,7 @@ export default function App() {
   const isFavourite = favourites.has(state)
   const toggleFavourite = useCallback(() => {
     const now = favourites.toggle(state)
-    showToast(now ? 'Saved to favourites.' : 'Removed from favourites.')
+    showToast(now ? 'Added to favourites.' : 'Removed from favourites.')
   }, [favourites, state, showToast])
 
   const pickFromLibrary = useCallback(
@@ -476,10 +480,15 @@ export default function App() {
     .filter((k) => state.locked[k] !== undefined)
     .map((k) => (k === 'palette' ? 'Palette' : (SLIDERS.find((x) => x.key === k)?.label ?? k)))
 
+  const saveLabel =
+    saveStatus === 'working' ? 'Saving…' : saveStatus === 'done' ? 'Saved' : saveStatus === 'failed' ? 'Failed' : shareFiles ? 'Save' : 'Download'
+  const copyLabel = copyStatus === 'copied' ? 'Copied' : copyStatus === 'failed' ? 'Copy failed' : 'Copy link'
+  const seedField = <SeedField key={state.seed} seed={state.seed} onCommit={commitSeed} onStepDay={stepDay} />
+
   return (
     <div className="app">
       <header className="brand">
-        <span className="wordmark">Loom</span>
+        <Wordmark />
         <div className="topbar">
           <IconButton label="Undo (Cmd/Ctrl+Z)" onClick={undo} disabled={!navView.canUndo}>
             <UndoIcon />
@@ -487,12 +496,24 @@ export default function App() {
           <IconButton label="Redo (Shift+Cmd/Ctrl+Z)" onClick={redo} disabled={!navView.canRedo}>
             <RedoIcon />
           </IconButton>
-          <IconButton label={isFavourite ? 'Remove from favourites' : 'Save to favourites'} pressed={isFavourite} onClick={toggleFavourite}>
-            <HeartIcon filled={isFavourite} />
-          </IconButton>
-          <IconButton label="Explore and saved wallpapers" onClick={() => setLibrary('explore')}>
+          {!phone && (
+            <IconButton label={isFavourite ? 'Remove from favourites' : 'Add to favourites'} pressed={isFavourite} onClick={toggleFavourite}>
+              <HeartIcon filled={isFavourite} />
+            </IconButton>
+          )}
+          <IconButton label="Explore and favourites" onClick={() => setLibrary('explore')}>
             <GridIcon />
           </IconButton>
+          {phone && (
+            <MoreMenu
+              seedField={seedField}
+              onToday={today}
+              copyLabel={copyLabel}
+              onCopy={copyLink}
+              lockedNames={lockedNames}
+              onUnlockAll={unlockAll}
+            />
+          )}
         </div>
       </header>
 
@@ -508,33 +529,32 @@ export default function App() {
         </div>
       </main>
 
-      <footer className="controls">
-        <SeedField key={state.seed} seed={state.seed} onCommit={commitSeed} onStepDay={stepDay} />
-        <div className="buttons">
-          <button type="button" className="btn primary" onClick={shuffle}>
-            Shuffle <kbd>Space</kbd>
-          </button>
-          <button type="button" className="btn" onClick={today} title="Seed from today's date">
-            Today
-          </button>
-          <button type="button" className="btn save" onClick={download} disabled={saveStatus === 'working'} aria-live="polite">
-            {saveStatus === 'working' ? 'Saving…' : saveStatus === 'done' ? 'Saved' : saveStatus === 'failed' ? 'Failed' : shareFiles ? 'Save' : 'Download'}
-          </button>
-          <button type="button" className="btn" onClick={copyLink} aria-live="polite">
-            {copyStatus === 'copied' ? 'Copied' : copyStatus === 'failed' ? 'Copy failed' : 'Copy link'}
-          </button>
-        </div>
-      </footer>
+      {!phone && (
+        <footer className="controls">
+          {seedField}
+          <div className="buttons">
+            <button type="button" className="btn primary" onClick={shuffle}>
+              Shuffle <kbd>Space</kbd>
+            </button>
+            <button type="button" className="btn" onClick={today} title="Seed from today's date">
+              Today
+            </button>
+            <button type="button" className="btn save" onClick={download} disabled={saveStatus === 'working'} aria-live="polite">
+              {saveLabel}
+            </button>
+            <button type="button" className="btn" onClick={copyLink} aria-live="polite">
+              {copyLabel}
+            </button>
+          </div>
+        </footer>
+      )}
 
       <SettingsPanel
-        world={state.world}
+        phone={phone}
+        state={state}
         onWorld={setWorld}
-        recipe={state.recipe}
-        size={state.size}
-        dims={stateDims(state)}
         onSize={setSize}
         onCustomSize={setCustomSize}
-        tone={state.tone ?? 'auto'}
         onTone={setTone}
         onSavePair={savePair}
         saving={saveStatus === 'working'}
@@ -542,7 +562,6 @@ export default function App() {
         onLockOverlay={setLockOverlay}
         onRecipe={setRecipe}
         settings={settings}
-        locked={state.locked}
         lockedNames={lockedNames}
         onUnlockAll={unlockAll}
         onPalette={setPalette}
@@ -550,6 +569,18 @@ export default function App() {
         onSliderEnd={sliderEnd}
         onToggleLock={flipLock}
       />
+
+      {phone && (
+        <ActionBar
+          colors={paletteById(settings.palette).colors}
+          onShuffle={shuffle}
+          favourite={isFavourite}
+          onFavourite={toggleFavourite}
+          saveLabel={saveLabel}
+          saving={saveStatus === 'working'}
+          onSave={download}
+        />
+      )}
 
       {library && (
         <Library
