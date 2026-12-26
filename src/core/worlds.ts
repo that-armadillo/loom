@@ -99,6 +99,52 @@ export const WORLDS: readonly World[] = [
       { id: 'skyrim-rift', name: 'Autumn dusk', colors: ['#4a3040', '#c0703a', '#7a4a4a', '#e0a25a'], ink: ['#ffe9cf', '#1f1620'] },
     ],
   },
+  {
+    id: 'star-wars',
+    name: 'Star Wars',
+    recipe: 'soft',
+    motif: 'giant',
+    palettes: [
+      { id: 'star-wars-dust', name: 'Dust and dusk', colors: ['#2b1d33', '#b5623c', '#e0a060', '#6d3a4c'], ink: ['#ffe2b0', '#2a1622'] },
+      { id: 'star-wars-ice', name: 'Ice moon', colors: ['#16283d', '#4f7f9e', '#a9cfdf', '#2c4c6b'], ink: ['#f0fbff', '#14263a'] },
+      { id: 'star-wars-ember', name: 'Ember sky', colors: ['#0d090d', '#7a1a14', '#c9421c', '#2b0f18'], ink: ['#ffc59a', '#0e0709'] },
+    ],
+  },
+  {
+    id: 'daredevil',
+    name: 'Daredevil',
+    recipe: 'soft',
+    motif: 'echo',
+    palettes: [
+      { id: 'daredevil-red', name: 'Red rain', colors: ['#0c0507', '#5e0d14', '#a3161c', '#22080d'], ink: ['#ff5a4a', '#080304'] },
+      { id: 'daredevil-sodium', name: 'Street light', colors: ['#0d0c08', '#5c4312', '#8a2a14', '#20200f'], ink: ['#ffc65c', '#080704'] },
+      { id: 'daredevil-midnight', name: 'Midnight', colors: ['#080a12', '#1c2a44', '#6e121c', '#101728'], ink: ['#f4d9d4', '#05060b'] },
+    ],
+    sliders: { grain: [40, 70] },
+  },
+  {
+    id: 'lord-of-the-rings',
+    name: 'The Lord of the Rings',
+    recipe: 'soft',
+    motif: 'boughs',
+    palettes: [
+      { id: 'lord-of-the-rings-wood', name: 'Golden wood', colors: ['#10201a', '#2f5a3c', '#8a7a34', '#1a3a30'], ink: ['#f2cf7a', '#0a1410'] },
+      { id: 'lord-of-the-rings-twilight', name: 'Silver twilight', colors: ['#121a30', '#34507c', '#6f7fa8', '#1e2c4e'], ink: ['#dfeaf7', '#0b1020'] },
+      { id: 'lord-of-the-rings-ash', name: 'Ash and fire', colors: ['#120b0a', '#6a2410', '#b8501a', '#2a1512'], ink: ['#ffbf6b', '#0b0605'] },
+    ],
+  },
+  {
+    id: 'supernatural',
+    name: 'Supernatural',
+    recipe: 'soft',
+    motif: 'road',
+    palettes: [
+      { id: 'supernatural-storm', name: 'Storm front', colors: ['#0c1218', '#2a3d4a', '#4d6470', '#17222b'], ink: ['#dcecf2', '#05080b'] },
+      { id: 'supernatural-headlight', name: 'Headlights', colors: ['#100d0a', '#4a3519', '#8a6228', '#1f1a14'], ink: ['#ffe0a0', '#070504'] },
+      { id: 'supernatural-brimstone', name: 'Brimstone', colors: ['#0f0808', '#57160f', '#a03a14', '#1e0e0e'], ink: ['#ffd0a0', '#080303'] },
+    ],
+    sliders: { grain: [45, 75] },
+  },
 ]
 
 const WORLD_BY_ID: ReadonlyMap<string, World> = new Map(WORLDS.map((w) => [w.id, w]))

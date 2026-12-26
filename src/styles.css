@@ -932,7 +932,10 @@ input[type='range'] {
 
   .card > span:last-child {
     display: block;
-    margin-top: 10px;
+    /* A label may use most of the gap between cards before it is cut short. */
+    margin: 10px -6px 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
 
