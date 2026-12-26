@@ -145,6 +145,18 @@ export const WORLDS: readonly World[] = [
     ],
     sliders: { grain: [45, 75] },
   },
+  {
+    id: 'hunger-games',
+    name: 'The Hunger Games',
+    recipe: 'soft',
+    motif: 'kindling',
+    palettes: [
+      { id: 'hunger-games-ember', name: 'Coal and ember', colors: ['#0e0a09', '#5a1f0c', '#a8430f', '#241310'], ink: ['#ffb454', '#070404'] },
+      { id: 'hunger-games-forest', name: 'Deep woods', colors: ['#0b1512', '#234236', '#4d6a3c', '#14261f'], ink: ['#ffd68a', '#040907'] },
+      { id: 'hunger-games-ash', name: 'Ash morning', colors: ['#4a5058', '#8d8f92', '#b99a86', '#666c74'], ink: ['#fff0dc', '#15181c'] },
+    ],
+    sliders: { grain: [40, 70] },
+  },
 ]
 
 const WORLD_BY_ID: ReadonlyMap<string, World> = new Map(WORLDS.map((w) => [w.id, w]))
